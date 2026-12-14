@@ -265,6 +265,12 @@ class FFToolchange:
                     " in dock and nozzle data)" % (self.name, i))
         # testConfig()+8 grabOffset in the app.
         self.x_correction = config.getfloat('x_correction', 0.0)
+        # Per-dock X added on top of a tool's dock_x (T0,T1,..; missing
+        # entries are 0). T3 at the far end of the gantry seats 0.39 mm short
+        # of the others with the imported factory dock_x and will not latch;
+        # +0.391388 brings it to the same 297.0345 as T0/T2 (proven 13/12/2026).
+        self.dock_x_offset = config.getfloatlist(
+            'dock_x_offset', (0., 0., 0., 0.))
         # degC-to-mm thermal term of the print-start Z offset
         # ((nozzle_temp - 120) * temp_offset); testConfig()+0xc in the app.
         self.temp_offset = config.getfloat('temp_offset', 0.00045)
@@ -339,6 +345,20 @@ class FFToolchange:
         self.ease_distance = config.getfloat(
             'ease_distance', 5., above=0.,
             maxval=self.contact_depth + self.contact_margin)
+        # Stock draws the tool this far back out of the dock between the two
+        # lock stages (doGrabExtruderLatest), bedding the ball up into the
+        # cam's catch before grab2 tightens. 0 reproduces the old behaviour of
+        # locking fully seated, which latched the near docks but not the far
+        # ones (T2/T3). Must clear the rubber and stay in the dock lane --
+        # both checked in _bed_in.
+        self.lock_bed_distance = config.getfloat(
+            'lock_bed_distance', 20., minval=0.)
+        # grab2's gear move is async (SYNC=0) and by default overlaps the
+        # gentle retreat below, finishing during it as stock does. Set this to
+        # instead hold the head stopped and wait for the lock to finish before
+        # travelling out (0 keeps the stock concurrent behaviour).
+        self.lock_finish_wait = config.getfloat(
+            'lock_finish_wait', 0., minval=0.)
         # Post-sequence accel. The app hardcodes 20000; unset, we restore the
         # limit that was live when the sequence started (a user with a lower
         # [printer] max_accel must not come out of a toolchange faster).
@@ -791,7 +811,10 @@ class FFToolchange:
             raise FFToolchangeError(
                 "T%d has no dock position ([ff_tool %d] dock_x/dock_y) --"
                 " run FF_IMPORT_FIRMWARE_CONFIG and SAVE_CONFIG" % (tool, tool))
-        return tool_object.dock_x + self.x_correction, tool_object.dock_y
+        offsets = self.dock_x_offset
+        extra = offsets[tool] if tool < len(offsets) else 0.
+        return (tool_object.dock_x + self.x_correction + extra,
+                tool_object.dock_y)
 
     def _extruder_name(self, tool):
         return self.tools[tool].extruder_name
@@ -906,7 +929,9 @@ class FFToolchange:
             self._run('SET_VELOCITY_LIMIT ACCEL=%d MINIMUM_CRUISE_RATIO=%.17g'
                       % (self.accel_move, ratio))
 
-    def _soft_seat(self, dock_x, on_brake=None):
+    def _soft_seat(self, dock_x, on_brake=None, depth_check=None):
+        """Returns False only when depth_check is given and fails at the
+        contact boundary; True otherwise (the seat then ran to dock_x)."""
         th = self.printer.lookup_object('toolhead')
         ease_x = dock_x - self._seating_ease_distance()
         exit_x = min(self._contact_exit(dock_x), ease_x)
@@ -924,6 +949,18 @@ class FFToolchange:
                 self._run('SET_VELOCITY_LIMIT ACCEL=%d' % self.accel_move)
                 self._run('G1 X%.6f F%.3f' %
                           (ease_x, self.contact_speed * 60.))
+            if depth_check is not None:
+                # Depth plausibility gate. On an honest ruler the grab sensor
+                # is a contact plate that is already pressed 6.3-7.3 mm
+                # before full seat (measured per dock, 2026-12-13), so at the
+                # contact boundary (dock_x - 5) it MUST be pressed. Not
+                # pressed here means commanded X is a lie (the ff_pa sweep
+                # once drifted the dead-latched carriage 3.25 mm) or the dock
+                # is obstructed -- and finishing the seat would clamp air.
+                # Checked stationary: a brief stop 5 mm out, worth the truth.
+                self._wait_moves()
+                if not depth_check():
+                    return False
             self._run('SET_VELOCITY_LIMIT ACCEL=%.3f' % self.contact_accel)
             if on_brake is not None:
                 th.register_lookahead_callback(on_brake)
@@ -931,6 +968,7 @@ class FFToolchange:
             # acceleration limit changes; braking stops us at the endpoint.
             self._run('G1 X%.6f F%.3f' % (dock_x, self.contact_speed * 60.))
             self._wait_moves()
+        return True
 
     def _fast_withdraw(self, target_x):
         # Leaving a dock empty: after a successful unlock, or a pickup
@@ -941,13 +979,44 @@ class FFToolchange:
     def _carried_withdraw(self, dock_x, target_x):
         # A picked tool leaves the rubber in one gentle move, then travels.
         # Nothing between the two flushes the lookahead, so the gentle move
-        # hands over to the fast one without stopping.
+        # hands over to the fast one without stopping. When a bed-in has
+        # already drawn the head past the rubber (lock_bed_distance > 0), that
+        # gentle move is done -- skip it and just travel.
+        th = self.printer.lookup_object('toolhead')
         exit_x = self._contact_exit(dock_x)
         with self._contact_profile():
             self._run('SET_VELOCITY_LIMIT ACCEL=%.3f' % self.contact_accel)
-            self._run('G1 X%.6f F%.3f' % (exit_x, self.withdrawal_speed * 60.))
-            self._run('SET_VELOCITY_LIMIT ACCEL=%d' % self.accel_move)
-            self._run('G1 X%.6f F%d' % (target_x, self.fast_feed))
+            if th.get_position()[0] > exit_x:
+                # Not bedded in (lock_bed_distance 0): one gentle move clears
+                # the rubber, then travel out fast.
+                self._run('G1 X%.6f F%.3f'
+                          % (exit_x, self.withdrawal_speed * 60.))
+                self._run('SET_VELOCITY_LIMIT ACCEL=%d' % self.accel_move)
+                self._run('G1 X%.6f F%d' % (target_x, self.fast_feed))
+            else:
+                # The bed-in already drew the head past the rubber: one gentle
+                # move to the exit lane, left to overlap grab2's async lock as
+                # stock does (lock2 finishes during this retreat).
+                self._run('G1 X%.6f F%.3f'
+                          % (target_x, self.withdrawal_speed * 60.))
+
+    def _bed_in(self, dock_x):
+        """Draw a just-caught tool lock_bed_distance out of the dock so the
+        ball is pulled up into the cam's catch before grab2 tightens. A gentle
+        contact move (it crosses the rubber), braked to a stop. No-op when
+        lock_bed_distance is 0, which restores locking fully seated."""
+        if not self.lock_bed_distance:
+            return
+        bed_x = dock_x - self.lock_bed_distance
+        if bed_x <= self.x_safe:
+            raise FFToolchangeError(
+                'lock_bed_distance draws the bed-in into the dock clearance'
+                ' corridor (dock_x %.3f - %.3f <= x_safe %.3f)'
+                % (dock_x, self.lock_bed_distance, self.x_safe))
+        with self._contact_profile():
+            self._run('SET_VELOCITY_LIMIT ACCEL=%.3f' % self.contact_accel)
+            self._run('G1 X%.6f F%.3f' % (bed_x, self.withdrawal_speed * 60.))
+        self._wait_moves()
 
     def _afc_will_restore(self):
         """Is this change one AFC saved a position for and will move back
@@ -1043,12 +1112,37 @@ class FFToolchange:
 
             # Up to 3 attempts; within each, poll up to 1 s for the grab
             # sensor before energising the motor.
+            rehomed = False
             for attempt in range(GRAB_ATTEMPTS):
                 # Re-engage the dock at the top of EVERY attempt, as the app
                 # does, so the back-off is undone before the next round of
                 # polling. Without it, attempts 2 and 3 poll from the
                 # backed-off position and can never mate.
-                self._soft_seat(dock_x)
+                # depth_check: the lock must never fire at a fake depth. The
+                # grab sensor is pressed well before the contact boundary on
+                # an honest ruler, so "not pressed there" means commanded X
+                # is wrong (e.g. carriage drift under ff_pa's driver latch)
+                # or the dock is obstructed. One X/Y re-home gets one retry;
+                # after that it is an error, not a blind clamp.
+                if not self._soft_seat(dock_x, depth_check=self._grab_sensor):
+                    self._fast_withdraw(self._contact_exit(dock_x))
+                    self._wait_moves()
+                    if not rehomed:
+                        logging.info(
+                            "ff_toolchange: T%d depth checkpoint failed --"
+                            " grab sensor not pressed at the contact"
+                            " boundary; re-homing X Y and retrying", tool)
+                        self._run('G28 X Y')
+                        self._wait_moves()
+                        self._move_to_dock_y(dock_y)
+                        rehomed = True
+                        continue
+                    raise FFToolchangeError(
+                        "T%d approach checkpoint failed twice: the grab"
+                        " sensor is not pressed at the contact boundary even"
+                        " after re-homing X Y -- dock obstructed or geometry"
+                        " wrong; refusing to lock at a fake depth (firmware"
+                        " error E%04d)" % (tool, ERR_GRAB_VERIFY_BASE + tool))
                 self._wait_moves()
 
                 # the app sleeps before its first poll
@@ -1060,12 +1154,23 @@ class FFToolchange:
                     # Seated and locked: the one moment the new head can
                     # retract without drawing a string out of the dock.
                     self._retract_in_dock(tool)
-                    # Both lock steps run at the dock. The app pulls back
-                    # 20 mm between them, but grab2's MANUAL_STEPPER flushes
-                    # the lookahead, so that pullback stopped dead between
-                    # two exit moves. SYNC=0 lets the lock finish during the
-                    # exit instead.
+                    # Stock draws the tool lock_bed_distance out of the dock
+                    # between the two lock stages, bedding the ball up into the
+                    # cam's catch before grab2 tightens. Fully seated the ball
+                    # sits too deep for the cam to capture: the near docks
+                    # latched anyway, the far ones (T2/T3) did not. This gentle
+                    # pull also makes the rubber exit, so the carried withdraw
+                    # below becomes a plain travel move. (Confirmed on-machine:
+                    # the far docks only latch with this bed-in.)
+                    self._bed_in(dock_x)
                     self._run(self.grab2_macro)
+                    # grab2 runs SYNC=1: the macro returns only once the
+                    # second lock stage has finished tightening, exactly as
+                    # the app supervised it -- the head never leaves the
+                    # bed-in stop with the cam still closing. lock_finish_wait
+                    # adds a further hold on top if ever needed.
+                    if self.lock_finish_wait:
+                        self._sleep(self.lock_finish_wait)
                     break
 
                 logging.info("ff_toolchange: grab attempt %d/%d for T%d"
@@ -1622,6 +1727,7 @@ class FFToolchange:
         series_line('offset_y', self.offset_y)
         lines.append("  offset_base   T%d" % self.offset_base)
         lines.append("  x_correction  %.4f" % self.x_correction)
+        series_line('dock_x_offset', list(self.dock_x_offset))
         lines.append("  fast_feed     %d" % self.fast_feed)
         lines.append("  accel_move    %d" % self.accel_move)
         lines.append("  temp_offset   %.6f" % self.temp_offset)

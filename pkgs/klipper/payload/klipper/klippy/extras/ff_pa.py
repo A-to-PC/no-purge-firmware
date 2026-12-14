@@ -730,6 +730,16 @@ class FFPA:
                 self._run('SET_KINEMATIC_POSITION X=%.3f Y=%.3f Z=%.3f'
                           % self.parked_at)
                 self._wait_moves()
+                # SET_KINEMATIC_POSITION restores a BELIEF -- "still parked at
+                # the chute" -- but the sweep hammers the extruder with the
+                # X/Y drivers hard-latched off, and the carriage drifts under
+                # it (measured 3.25 mm on a C5 Pro, 2026-12-13, via the
+                # grab-sensor fire point: the next pickup seated 3 mm shallow
+                # and failed E0053 with the clamp closing on air). Dead
+                # reckoning is not a position source: re-measure. Z never
+                # moves under the latch and keeps its homing.
+                self._run('G28 X Y')
+                self._wait_moves()
             except self.printer.command_error:
                 pass
         self.parked_at = None

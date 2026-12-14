@@ -28,6 +28,17 @@ HELIX_LOG_FILE=/usr/data/logs/helixscreen.log
 HELIX_DISABLE_AUTO_UPDATES=1
 export HELIX_DATA_DIR HELIX_LOG_DEST HELIX_LOG_FILE HELIX_DISABLE_AUTO_UPDATES
 
+# The timezone database. The screen's timezone dropdown saves and re-applies
+# its choice on every boot (helixscreen.log shows it), but the clock stayed
+# UTC whichever zone was picked: the rootfs gives glibc nothing usable to
+# resolve a zone name against, and an unresolvable TZ falls back to UTC
+# silently. HelixScreen ships its own zoneinfo for exactly this situation;
+# TZDIR points glibc at it so the dropdown finally means what it says, DST
+# included. The SYSTEM clock stays UTC on purpose (no RTC, ntp each boot) --
+# this changes only how the UI renders it.
+TZDIR=$HELIX_DATA_DIR/assets/zoneinfo
+export TZDIR
+
 mkdir -p /usr/data/logs
 
 # The prerequisite. A run script cannot decline to run -- s6 respawns it -- so

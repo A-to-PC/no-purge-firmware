@@ -1,13 +1,141 @@
 # Changelog
 
-All notable Reforge changes are recorded here. The project is in beta: a
+All notable No Purge Firmware changes are recorded here. The project is in beta: a
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
-## Unreleased
+## [1.0.0] - 2026-12-14
+
+First public release of No Purge Firmware (by A to PC), built for both the
+Creator 5 and the Creator 5 Pro. It brings the Creator 5 Pro toolchanger to
+reliable multi-colour printing -- the far-dock pickup, lock-stage and recovery
+fixes below, torture-tested past a thousand toolchanges -- on top of the
+initial-purge setting, the `RESUME`-after-load fix, AFC filament management and
+the current upstream feature set. The touchscreen clock and the end-of-print
+bed drop are fixed here too. Nothing in the 1.x line was published before this:
+earlier bench builds labelled 1.0.0 and 1.1.0 never left the workshop, so this
+release gathers all of that work under one version.
+
+### Validated on hardware
+
+- The toolchanger was torture-tested on a Creator 5 Pro before this release.
+  First a miniature four-colour figure at 0.12 mm -- a swap every 15-25
+  seconds, a dot of colour here and a dot of colour there, 78 toolchanges
+  observed with every dock latching first try (the part itself was abandoned
+  to deliberately wrong temperatures; the machine never put a foot wrong).
+  Then the real exam: four Benchies printed by layer, one head per boat, four
+  colours, 1,197 toolchanges in a single 6.5 hour job. That print was still
+  on the bed and printing cleanly at the time of this release, past 600
+  consecutive toolchanges with zero pickup, dock or verification failures --
+  none of the far-dock (T2/T3), lock-stage or dock-position faults fixed below
+  recurred, and all four Benchies came out clean.
+
+### Fixed
+
+- The touchscreen clock now shows local time. The timezone dropdown always
+  worked -- its choice was saved and re-applied on every boot -- but the
+  rootfs gives glibc nothing to resolve a zone name against, so every choice
+  fell back silently to UTC. On a 12-hour face, 11 hours slow reads as "an
+  hour fast", which is how it was misdiagnosed for weeks. HelixScreen ships
+  its own zoneinfo bundle for exactly this; the UI service now points TZDIR
+  at it, so the dropdown means what it says, daylight saving included. The
+  system clock stays UTC (no RTC; ntp each boot) -- Mainsail and the logs
+  are unchanged.
+- Toolchanger now reliably picks up the far docks (T2 and T3). The grab
+  sequence had dropped the stock 20 mm pull-back between the two lock stages,
+  so both stages ran with the tool fully seated and the ball sitting too deep
+  for the cam to catch: the near docks (T0/T1) latched anyway, but the far ones
+  failed verification (`in_dock=True grab_sensor=False`, firmware errors
+  E0052/E0054) and paused the print. A bed-in pull-back (`lock_bed_distance`,
+  default 20 mm) now draws the ball up into the cam's catch before the second
+  stage tightens, then lets that stage finish during a gentle retreat — the
+  same trajectory the simulator already modelled. Confirmed on the machine
+  for T2. `lock_bed_distance: 0` restores the old fully-seated locking.
+- T3's dock position corrected. The factory calibration stores T3's dock_x
+  0.39 mm short of the other docks (296.643 vs 297.034), and at that X the
+  head never seats far enough to latch, bed-in or not. A new per-dock
+  `dock_x_offset` option (ships as `0, 0, 0, 0.391388`) adds the correction
+  on top of the imported factory value, which stays untouched in printer.cfg.
+  The corrected position was proven by hand on the machine.
+- The second lock stage now completes before the carriage leaves the dock.
+  `FF_MOTOR_GRAB2`'s 1.5 s gear tighten was fired asynchronously and
+  overlapped with the withdraw, so the head was dragged out while the cam was
+  still closing — stock waits this stage out, and the overlap gave away the
+  margin that let a slightly fouled head still be captured. Now `SYNC=1`:
+  the tighten finishes at the bed-in stop, exactly as stock supervises it.
+- PA calibration no longer poisons the next toolchange. The sweep parks over
+  the chute and hard-latches the X/Y drivers so the ladder goes nowhere -- but
+  the extruder's hammering drifts the dead carriage (3.25 mm measured via the
+  grab-sensor fire point, 2026-12-13), and the exit path only *replayed* the
+  parked position with SET_KINEMATIC_POSITION: dead reckoning. Every dock was
+  then 3 mm off until the next G28, so the pickup after a PA run seated
+  shallow and failed E0053 with the clamp closing on air. ff_pa now re-homes
+  X and Y the moment the sweep releases the drivers.
+- The lock can no longer fire at a fake depth. The grab sensor is a contact
+  plate that is pressed 6.3-7.3 mm before full seat on every dock (measured),
+  so the grab now checks it at the contact boundary (5 mm out): not pressed
+  there means the commanded position is a lie or the dock is obstructed. The
+  carriage backs off, re-homes X/Y once and retries; a second failure is a
+  refusal (E0051+tool), not a blind clamp.
+- Lock motor accelerations restored to stock (1.5 / 1.0 / 1.5; the fork ran
+  them 25% harder to shave time off toolchanges). On the release's
+  STOP_ON_ENDSTOP stroke a harder brake stops shorter past the trigger,
+  parking the cam closer to the spring side of its open detent — warmed up by
+  a couple of cal prints, the clamp could creep back shut in the seconds
+  between docking one head and picking up the next, and the pickup then
+  pushed the head against the dock wall with the balls locked (no click, no
+  seat). Watched happening live on T2 on 2026-12-13 and gone at stock values:
+  validated cold with full manual cycles and a 21-move carried bed tour on
+  all four docks, then SELECT_TOOL T0→T3 end to end on the shipped build.
+- Release failures are now caught and retried instead of silently corrupting
+  the lock. `FF_MOTOR_RELEASE`'s unlock stroke was fired with `SYNC=0`
+  (fire-and-forget), so when the gear missed its endstop the error surfaced
+  asynchronously where nothing was listening: the module's 3-send retry — the
+  port of the app's supervised `MOTOR_RELEASE` — was dead code, the carriage
+  withdrew while the gear was still turning, and the gear parked at an
+  arbitrary angle. From there every stage-1 grab started from a wrong
+  reference and pickups failed on every dock (E0051–E0054, with the audible
+  clamp clicking) until a successful mated release happened to re-reference
+  the gear; power cycles cannot fix it because the angle is mechanical. This
+  exact cascade — one missed release endstop followed by pickup failures on
+  previously good docks — is on record in printer.log from 2026-12-13 and was
+  reproduced and recovered by hand on the machine. Now `SYNC=1`: a missed
+  endstop raises into `ff_toolchange._release`, which re-issues the release
+  up to 3 times per attempt exactly as the stock app did.
+- `RESUME` after a filament load no longer crashes the mounted head into the
+  docked tools. After a load the head is parked at the purge chute (back
+  right), and `BASE_RESUME` restored the pause point in one diagonal line
+  across the dock area, skipping steps and shifting the layer. `RESUME` now
+  steps out of the chute (X then Y) first, so the restore move stays clear of
+  the docks. Creator 5 and Creator 5 Pro.
+  ([#45](https://github.com/Klipper4FlashForge/firmware/issues/45))
+- A toolchange no longer returns to the print with the new head still
+  heating. AFC moved the head back over the part as soon as it had grabbed the
+  new head, so the nozzle reached temperature above the model and left blobs
+  on it. The head now waits at the dock exit for the temperature the file
+  already set, then returns. See the upstream report,
+  [AFC-Klipper-Add-On #872](https://github.com/AFCProject/AFC-Klipper-Add-On/issues/872).
+- The factory XYZ calibration import marker now lives in persistent
+  `/usr/data/anvil-data` state, so reinstalling firmware does not reconsider
+  or repeat the stock-JSON import. Upgrading migrates the marker from its old
+  location before the payload tree is wiped.
+- An AFC toolchange (`T0`..`T3`) no longer shuts the printer down with
+  "Timer too close" right after the grab. AFC wrote its statistics to
+  Moonraker with blocking requests while the moves back to the print were
+  queued; the updated AFC runs those writes on its background thread.
+- HelixScreen's tool remap sent `ASSIGN_TOOL`, which this firmware refuses.
+  With AFC present HelixScreen runs its AFC backend, which remaps through
+  `SET_MAP` instead. Not yet confirmed on a printer.
 
 ### Added
 
+- Initial purge on/off. `variable_initial_purge` in `ff-filament.cfg` is the
+  persistent setting — `1` (default) runs the stock pre-print nozzle
+  purge+clean from `START_PRINT`, `0` skips it for a towerless or slicer-primed
+  workflow. `SET_INITIAL_PURGE ENABLE=0|1` flips it for the session, and
+  `LENGTH=<mm>` sets how much the purge extrudes (`variable_purge_length`,
+  50 mm default). The purge on/off is a printer setting, not a slicer parameter.
+  Creator 5 and Creator 5 Pro. See [Filament and spools](docs/filament-and-spools.md).
 - Bed-mesh probing lifts 2 mm above the previous trigger instead of back to one
   fixed height before every point, which shortens `BED_MESH_CALIBRATE`
   noticeably. The first move still goes to Z 5, and a calculated height under
@@ -73,6 +201,13 @@ both printer models or through every real-world workflow.
   material table.
 - The presence switches' runout now belongs to AFC: a backup head, or a
   pause. Clogs still pause through the motion sensors as before.
+- The end-of-print bed presentation drop is capped at Z180. The app's tiers
+  (150/200/256.8 by ending height) sent any print taller than 150 mm -- or any
+  slicer end-gcode that had already lowered the bed -- all the way to the
+  floor, leaving no room underneath. Now a print ending below 100 presents at
+  150 and everything else at 180, keeping ~77 mm of under-bed clearance. An
+  end-gcode that already lowered the bed to 180 is left where it is instead of
+  being doubled down to the floor.
 
 ### Removed
 
@@ -82,26 +217,6 @@ both printer models or through every real-world workflow.
   (see `z_hop` and `dock_retract` above). Nothing sends them with AFC present;
   `SELECT_TOOL T=<n>` on the mounted head replaces `INITIALIZE_TOOLCHANGER`
   as the recovery after an aborted change.
-
-### Fixed
-
-- A toolchange no longer returns to the print with the new head still
-  heating. AFC moved the head back over the part as soon as it had grabbed the
-  new head, so the nozzle reached temperature above the model and left blobs
-  on it. The head now waits at the dock exit for the temperature the file
-  already set, then returns. See the upstream report,
-  [AFC-Klipper-Add-On #872](https://github.com/AFCProject/AFC-Klipper-Add-On/issues/872).
-- The factory XYZ calibration import marker now lives in persistent
-  `/usr/data/anvil-data` state, so reinstalling firmware does not reconsider
-  or repeat the stock-JSON import. Upgrading migrates the marker from its old
-  location before the payload tree is wiped.
-- An AFC toolchange (`T0`..`T3`) no longer shuts the printer down with
-  "Timer too close" right after the grab. AFC wrote its statistics to
-  Moonraker with blocking requests while the moves back to the print were
-  queued; the updated AFC runs those writes on its background thread.
-- HelixScreen's tool remap sent `ASSIGN_TOOL`, which this firmware refuses.
-  With AFC present HelixScreen runs its AFC backend, which remaps through
-  `SET_MAP` instead. Not yet confirmed on a printer.
 
 ## v20260827f-melitopol — 2026-09-24
 

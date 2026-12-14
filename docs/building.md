@@ -477,9 +477,8 @@ time structurally hard.
 
 ## The docs site
 
-These pages are the site at
-[reforge.readthedocs.io](https://reforge.readthedocs.io/). Read the Docs
-builds `mkdocs.yml` out of this repo on every push to `master` and once per
+These pages are built from `mkdocs.yml` in this repo. If a Read the Docs
+site is set up for this fork, it builds on every push to `main` and once per
 tag, so a page and the code it describes move in the same commit and the same
 review, and an owner running an older package can read that package's docs
 from the version switcher rather than master's.

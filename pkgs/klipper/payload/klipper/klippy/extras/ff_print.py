@@ -47,6 +47,7 @@ import logging
 import math
 import os
 import re
+import zipfile
 
 EXTRUDER_COUNT = 4
 
@@ -57,6 +58,66 @@ TAIL_BYTES = 256 * 1024
 
 # print_stats states that mean the job is over (as opposed to paused mid-print).
 FINISHED_STATES = ('complete', 'cancelled', 'error')
+
+# A `.gcode.3mf` from the OrcaSlicer family (FlashForge/Kobra profiles upload
+# one by default and expose no way to turn it off) is a ZIP project whose
+# sliced toolpath lives in `Metadata/plate_<n>.gcode`. The stock
+# `virtual_sdcard` only accepts a recognised g-code extension and cannot read
+# the container, so SDCARD_PRINT_FILE on the raw `.3mf` raises "Unable to open
+# file" -- the touchscreen works only because HelixScreen unwraps to
+# `.helix_temp/*.gcode` first. We do the same unwrap at the SDCARD_PRINT_FILE /
+# M23 boundary so a Moonraker/Mainsail print of a `.3mf` just works.
+_PLATE_GCODE_RE = re.compile(r'(?:^|/)plate_\d+\.gcode$', re.I)
+
+
+def _unwrap_3mf(path):
+    """If `path` is a `.3mf` project, extract its plate g-code to a sibling
+    `.gcode` file and return that path.  A non-`.3mf` path is returned
+    unchanged.  Returns None only when `path` is a `.3mf` from which no
+    printable g-code could be recovered."""
+    if not path.lower().endswith('.3mf'):
+        return path
+    # "foo.gcode.3mf" -> "foo.gcode"; "foo.3mf" -> "foo.gcode".
+    target = path[:-4]
+    if not target.lower().endswith('.gcode'):
+        target = target + '.gcode'
+    # Reuse an up-to-date extraction instead of rewriting on every re-print.
+    try:
+        if (os.path.exists(target)
+                and os.path.getmtime(target) >= os.path.getmtime(path)):
+            return target
+    except OSError:
+        pass
+    tmp = target + '.part'
+    try:
+        with zipfile.ZipFile(path) as archive:
+            members = [name for name in archive.namelist()
+                       if name.lower().endswith('.gcode')]
+            if not members:
+                logging.warning("ff_print: no plate g-code inside '%s'", path)
+                return None
+            # Prefer a plate_<n>.gcode member; of the candidates, the largest
+            # is the real toolpath (a single sent plate yields exactly one).
+            plates = [name for name in members if _PLATE_GCODE_RE.search(name)]
+            chosen = max(plates or members,
+                         key=lambda name: archive.getinfo(name).file_size)
+            with archive.open(chosen) as src, open(tmp, 'wb') as dst:
+                while True:
+                    chunk = src.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    dst.write(chunk)
+        os.replace(tmp, target)
+        logging.info("ff_print: unwrapped '%s' (%s) -> '%s'",
+                     path, chosen, target)
+        return target
+    except Exception:
+        logging.exception("ff_print: failed to unwrap '%s'", path)
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return None
 
 
 def _parse_metadata(path):
@@ -283,6 +344,10 @@ class FFPrint:
                               in config.getlist('hook_commands',
                                                 ['SDCARD_PRINT_FILE', 'M23'])
                               if c.strip()]
+        # Unwrap a `.gcode.3mf` upload to printable g-code before the base
+        # command loads it. On by default; set to False to require plain
+        # g-code uploads (the slicer-side `use_3mf = 0` route).
+        self.unwrap_3mf = config.getboolean('unwrap_3mf', True)
         self.previous_handlers = {}
         self.metadata = {}
         self.filename = None
@@ -374,8 +439,38 @@ class FFPrint:
             return None
         return os.path.join(virtual_sdcard.sdcard_dirname, name)
 
+    def _dispatch_base(self, cmd, relname):
+        """Call the base print command we took over, pointed at `relname`
+        (relative to the virtual_sdcard directory) instead of the original."""
+        if cmd == 'M23':
+            commandline = 'M23 /%s' % (relname,)
+            params = {}
+        else:
+            commandline = '%s FILENAME="%s"' % (cmd, relname)
+            params = {'FILENAME': relname}
+        rewritten = self.gcode.create_gcode_command(cmd, commandline, params)
+        self.previous_handlers[cmd](rewritten)
+
     def _cmd_start(self, cmd, gcmd):
         path = self._resolve(gcmd, cmd)
+
+        # A `.3mf` upload is unwrapped to printable g-code BEFORE anything
+        # heats, homes or grabs -- a refusal here must cost nothing.
+        redirected_name = None
+        if path is not None and self.unwrap_3mf:
+            unwrapped = _unwrap_3mf(path)
+            if unwrapped is None:
+                raise gcmd.error(
+                    "ff_print: '%s' is a 3MF project with no printable g-code"
+                    " inside" % (os.path.basename(path),))
+            if unwrapped != path:
+                virtual_sdcard = self.printer.lookup_object(
+                    'virtual_sdcard', None)
+                if virtual_sdcard is not None:
+                    redirected_name = os.path.relpath(
+                        unwrapped, virtual_sdcard.sdcard_dirname)
+                path = unwrapped
+
         self.filename = path
         self.origin = cmd
         self.metadata = _parse_metadata(path) if path else {}
@@ -397,7 +492,10 @@ class FFPrint:
             '%s %s' % (self.before_macro, ' '.join(params)))
         # Arm the end latch only once prepare succeeded.
         self.active = True
-        self.previous_handlers[cmd](gcmd)
+        if redirected_name is not None:
+            self._dispatch_base(cmd, redirected_name)
+        else:
+            self.previous_handlers[cmd](gcmd)
 
     def _handle_ready(self, print_time):
         """idle_timeout:ready fires whenever the queue drains -- including a

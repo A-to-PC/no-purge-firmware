@@ -104,3 +104,37 @@ head stays on the carriage afterwards.
 
 During a print, a head that has filament at its sensor counts as loaded. Load
 filament before the print starts, not in the middle of one.
+
+---
+
+## Skip the pre-print purge
+
+Before the first layer, `START_PRINT` runs a nozzle purge and cold wipe at the
+chute — it extrudes a length of filament to get a clean, pressurised nozzle,
+then wipes. On a towerless or slicer-primed workflow you may want to own
+priming from the slicer instead and skip this step entirely.
+
+Turn it off by editing one line in `ff-filament.cfg` (through Mainsail's config
+editor, which keeps your change across updates):
+
+```ini
+variable_initial_purge: 0
+```
+
+`1` is the default and the stock behaviour. To flip it for the current session
+without editing the file:
+
+```gcode
+SET_INITIAL_PURGE ENABLE=0        ; skip the pre-print purge this session
+SET_INITIAL_PURGE ENABLE=1        ; run it again
+```
+
+When it is on, `LENGTH=<mm>` sets how much filament the purge extrudes — the
+same `variable_purge_length` (50 mm out of the box):
+
+```gcode
+SET_INITIAL_PURGE ENABLE=1 LENGTH=5
+```
+
+The purge on/off is a printer setting here, not something the slicer switches.
+It applies to both the Creator 5 and the Creator 5 Pro.
