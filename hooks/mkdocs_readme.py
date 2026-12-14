@@ -18,7 +18,7 @@ fail the build over it.
 import pathlib
 import re
 
-REPO = "https://github.com/Klipper4FlashForge/firmware"
+REPO = "https://github.com/A-to-PC/no-purge-firmware"
 BRANCH = "master"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"

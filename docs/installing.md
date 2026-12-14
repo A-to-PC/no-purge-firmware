@@ -34,7 +34,7 @@ in a folder.
 **Creator 5 and Creator 5 Pro are not interchangeable.** The printer refuses
 a package built for the other model — the most common reason a flash "does
 nothing" — so pick the file whose name matches your machine on the
-[Releases page](https://github.com/Klipper4FlashForge/firmware/releases):
+[Releases page](https://github.com/A-to-PC/no-purge-firmware/releases):
 
 | Your printer | The file |
 |---|---|

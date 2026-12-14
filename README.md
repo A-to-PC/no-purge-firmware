@@ -1,6 +1,6 @@
-# Reforge
+# No Purge Firmware
 
-Custom firmware for the FlashForge **Creator 5** and **Creator 5 Pro**.
+Custom firmware for the FlashForge **Creator 5** and **Creator 5 Pro**, by A to PC.
 
 It installs the way a normal FlashForge update does: copy one file to a USB
 stick, plug it in, power the printer on. No jailbreak, no soldering, no
@@ -8,9 +8,9 @@ opening the case, no ssh needed to get started — the printer's own updater
 does the work.
 
 Packages are published on the
-[Releases page](https://github.com/Klipper4FlashForge/firmware/releases) —
+[Releases page](https://github.com/A-to-PC/no-purge-firmware/releases) —
 two files per release, one per model, marked *pre-release* while the mod is
-young. Help and support: [the Discord](https://discord.gg/ggJyfgVA4v).
+young.
 
 > **Unofficial and unaffiliated with FlashForge.** It voids your warranty and
 > you are responsible for your machine. See [Status](#status) for what has
@@ -33,6 +33,11 @@ A checked box happened on that machine; an empty one has not, yet.
   updater does it; your unit's factory calibration imports itself on the
   first boot
 - [x] **Printing** — gcode straight from the slicer, nothing edited
+- [ ] **Skip the pre-print purge** — `variable_initial_purge: 0` (or
+  `SET_INITIAL_PURGE ENABLE=0`) turns off the pre-print nozzle purge+clean for
+  a towerless / slicer-primed workflow; `LENGTH=<mm>` sets how much it purges
+  when on. Creator 5 and Creator 5 Pro — see
+  [Filament and spools](docs/filament-and-spools.md)
 - [x] **Toolchanges** — a current Klipper with real toolchanger support, in
   place of the 0.12-era tree FlashForge ships
 - [x] **Nozzle-offset calibration**
@@ -84,10 +89,10 @@ question.
 a package built for the other model — the most common reason a flash "does
 nothing". Yours is in Settings → About.
 
-| Your printer | The file on the [Releases page](https://github.com/Klipper4FlashForge/firmware/releases) |
+| Your printer | The file on the [Releases page](https://github.com/A-to-PC/no-purge-firmware/releases) |
 |---|---|
-| Creator 5 | `Creator5-anvil-<date>.tgz` |
-| Creator 5 Pro | `Creator5Pro-anvil-<date>.tgz` |
+| Creator 5 | `Creator5-no-purge-A-to-PC-<version>-<date>.tgz` |
+| Creator 5 Pro | `Creator5Pro-no-purge-A-to-PC-<version>-<date>.tgz` |
 
 Download the stock FlashForge package for your model before you begin. It is
 the undo button: flashing it back puts the printer as it was.
@@ -103,8 +108,7 @@ the undo button: flashing it back puts the printer as it was.
 | [Your first print](docs/first-print.md) | The go/no-go checks, calibration, and the two verification files |
 | [Support](docs/support.md) | The logs, and the way back to stock |
 
-The full manual is at
-[reforge.readthedocs.io](https://reforge.readthedocs.io/). If you want the
+The full manual is in [docs/](docs/). If you want the
 insides — one file, `firmwareExe`, with the stock boot scripts, updater and
 recovery path left untouched — [How it works](docs/how-it-works.md) is under
 *For contributors*.

@@ -6,8 +6,8 @@ site_name: Reforge
 site_description: >-
   Custom firmware for the FlashForge Creator 5 and Creator 5 Pro.
 site_url: https://reforge.readthedocs.io/
-repo_url: https://github.com/Klipper4FlashForge/firmware
-repo_name: Klipper4FlashForge/firmware
+repo_url: https://github.com/A-to-PC/no-purge-firmware
+repo_name: A-to-PC/no-purge-firmware
 edit_uri: edit/master/docs/
 
 theme:
