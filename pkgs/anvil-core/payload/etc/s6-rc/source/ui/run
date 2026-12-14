@@ -29,13 +29,17 @@ HELIX_DISABLE_AUTO_UPDATES=1
 export HELIX_DATA_DIR HELIX_LOG_DEST HELIX_LOG_FILE HELIX_DISABLE_AUTO_UPDATES
 
 # The timezone database. The screen's timezone dropdown saves and re-applies
-# its choice on every boot (helixscreen.log shows it), but the clock stayed
-# UTC whichever zone was picked: the rootfs gives glibc nothing usable to
-# resolve a zone name against, and an unresolvable TZ falls back to UTC
-# silently. HelixScreen ships its own zoneinfo for exactly this situation;
-# TZDIR points glibc at it so the dropdown finally means what it says, DST
-# included. The SYSTEM clock stays UTC on purpose (no RTC, ntp each boot) --
-# this changes only how the UI renders it.
+# its choice on every boot (helixscreen.log shows it), but an unresolvable TZ
+# falls back to UTC silently, and the rootfs carries no zoneinfo at all.
+# helix-screen is a FULLY STATIC musl binary, and musl never reads TZDIR: for
+# a relative zone name it searches only /usr/share/zoneinfo, /share/zoneinfo
+# and /etc/zoneinfo. The first two live on the read-only squashfs, but /etc is
+# a writable ext4 partition on this printer, so a symlink there puts
+# HelixScreen's own bundled zoneinfo on musl's search path. TZDIR stays
+# exported for any glibc program that inherits this environment. The SYSTEM
+# clock stays UTC on purpose (no RTC, ntp each boot) -- this changes only how
+# the UI renders it.
+ln -sfn $HELIX_DATA_DIR/assets/zoneinfo /etc/zoneinfo
 TZDIR=$HELIX_DATA_DIR/assets/zoneinfo
 export TZDIR
 

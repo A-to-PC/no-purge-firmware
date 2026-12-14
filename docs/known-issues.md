@@ -109,16 +109,27 @@ again immediately.
 
 ## Clock shows UTC whatever timezone is picked
 
-**Status: fixed in the next build.** The timezone setting always saved and
-re-applied correctly -- the log proves it on every boot -- but the system
-gives the C library no timezone database to resolve the name against, so
-every choice fell back silently to UTC. On a 12-hour face UTC is 11 hours
-behind Sydney, which reads as "one hour fast" when the AM/PM goes unnoticed:
-that is how this page first misreported it. The fix points the screen at the
-timezone database HelixScreen already ships, so the dropdown now means what
-it says, daylight saving included. The system clock itself stays UTC (there
-is no battery-backed clock; time comes from the network each boot) -- web
-interfaces already convert it and are unaffected.
+**Status: fixed in 1.0.1 -- confirmed on the clock face itself, 15 Dec
+2026.** The 1.0.0 "fix" (pointing TZDIR at
+HelixScreen's bundled timezone database) did not work, and the reason it
+passed its ssh check is instructive: the screen app is a fully static
+binary whose C library (musl) never reads TZDIR -- it searches only three
+fixed paths, none of which exist on this printer -- while the ssh test used
+the system's other C library (glibc), which does read TZDIR. Backend
+verified, screen broken.
+The timezone setting always saved and re-applied correctly -- the log
+proves it on every boot -- but with no database on any path the screen app
+searches, every choice fell back silently to UTC. On a 12-hour face UTC is
+11 hours behind Sydney, which reads as "one hour fast" when the AM/PM goes
+unnoticed: that is how this page first misreported it.
+The working fix: `/etc` on this printer is a writable partition, and
+`/etc/zoneinfo` is one of the three paths the static binary does search, so
+the UI service now links it to the timezone database HelixScreen already
+ships. Applied live on 15 Dec, the screen process immediately began
+stamping its log in local time, and the clock face showed local time --
+seen and confirmed. The system clock stays UTC (no battery-backed clock;
+time comes from the network each boot) -- web interfaces already convert
+it and are unaffected.
 
 ## Input shaper Calibrate X/Y/All buttons do nothing
 

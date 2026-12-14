@@ -4,6 +4,21 @@ All notable No Purge Firmware changes are recorded here. The project is in beta:
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
+## [1.0.1] - 2026-12-15
+
+### Fixed
+
+- The touchscreen clock, again -- with an apology. 1.0.0 claimed this fixed,
+  and it was not: that fix was verified over ssh against the wrong C library
+  and the screen stayed on UTC. The screen app turns out to be a fully
+  static binary whose C library (musl) never reads the TZDIR variable the
+  1.0.0 fix relied on -- it searches only three fixed paths for a timezone
+  database, and the printer has none of them. The UI service now links
+  `/etc/zoneinfo` (one of those three paths, on the printer's writable
+  `/etc` partition) to the timezone database HelixScreen already ships.
+  Verified live on a Creator 5 Pro: the screen process began stamping its
+  log in Sydney time the moment it restarted under the link.
+
 ## [1.0.0] - 2026-12-14
 
 First public release of No Purge Firmware (by A to PC), built for both the
