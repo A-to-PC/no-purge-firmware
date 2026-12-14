@@ -110,7 +110,9 @@ again immediately.
 ## Clock shows UTC whatever timezone is picked
 
 **Status: fixed in 1.0.1 -- confirmed on the clock face itself, 15 Dec
-2026.** The 1.0.0 "fix" (pointing TZDIR at
+2026, after a clean 1.0.1 install: multiple timezones picked from the
+dropdown, each showing correctly on the lock screen.** The 1.0.0 "fix"
+(pointing TZDIR at
 HelixScreen's bundled timezone database) did not work, and the reason it
 passed its ssh check is instructive: the screen app is a fully static
 binary whose C library (musl) never reads TZDIR -- it searches only three
