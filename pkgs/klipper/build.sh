@@ -72,6 +72,14 @@ rm -rf "$PKG_WORK/stage$MODDIR/klipper/docs/_klipper3d"
 for _e in "$PKG_DIR"/payload/klipper/klippy/extras/ff_*.py; do
     pkg_stage "$_e" "klipper/klippy/extras/$(basename "$_e")"
 done
+# The OTA updater's console bridge. ff-update.cfg (anvil-klipper-config)
+# instantiates [gcode_shell_command ...] sections, and klippy halts at config
+# load on a section whose module is missing -- which is exactly what the
+# 1.1.0 build of 2026-12-14 did on hardware: this file existed in payload/
+# but matched neither the ff_*.py glob above nor any named stage below, so
+# the config shipped and the module did not.
+pkg_stage "$PKG_DIR/payload/klipper/klippy/extras/gcode_shell_command.py" \
+          "klipper/klippy/extras/gcode_shell_command.py"
 # Upstream keeps exclude-object's spatial offsets per extruder but shares the
 # retraction maxima and pending adjustment between them. A tool change after
 # cancelling an object can therefore attach the old tool's E history to the
