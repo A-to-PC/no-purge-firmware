@@ -4,6 +4,32 @@ All notable No Purge Firmware changes are recorded here. The project is in beta:
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
+## [1.1.0] - 2026-12-15
+
+### Added
+
+- **Over-the-air updates.** The printer now checks the package feed twice a
+  day (it never installs on its own) and says in the console when something
+  is waiting. `UPDATE_FIRMWARE` — from the touchscreen's macro list or the
+  Mainsail console — installs it: refuses mid-print, downloads only the
+  packages that changed instead of the whole 58 MB image, keeps the owner's
+  files (HelixScreen settings included, which a bare `apk upgrade` would have
+  clobbered), and asks for one power cycle to finish. `CHECK_FIRMWARE_UPDATES`
+  asks without changing anything. Under the hood this turns on the apk feed
+  machinery the firmware always shipped: the feed is served from GitHub Pages
+  (`https://a-to-pc.github.io/apk`), every package and the index are now
+  **signed** and a printer refuses what its key cannot verify, and apk gets
+  working HTTPS by pointing OpenSSL at the CA bundle HelixScreen already
+  carries. Installing this release by USB stick is what delivers the key and
+  the feed URL; updates after it can arrive over the network.
+
+### Fixed
+
+- Moonraker's shipped configuration now reaches the live config directory on
+  a network update, the same way the USB installer has always applied it
+  (`moonraker.conf` is the package's and follows the release;
+  `moonraker-custom.conf` stays yours and is never rewritten).
+
 ## [1.0.1] - 2026-12-15
 
 ### Fixed

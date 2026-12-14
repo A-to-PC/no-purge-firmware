@@ -157,3 +157,6 @@ which is what lets you flash back to stock cleanly. If you ever edit
 Then work through [Your first print](first-print.md), in order, with the
 emergency stop within reach: it starts with the checks that say whether the
 flash went well.
+
+This stick flash is the last one updates require: from here the printer can
+update itself over the network — see [Updating](upgrading.md).

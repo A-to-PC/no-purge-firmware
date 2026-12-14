@@ -140,7 +140,15 @@ export PKG_FEED PKG_EXT PKG_INDEX_NAME
 # config.env rather than a file that ships. It pairs with APK_SIGN_KEY: the
 # URL says where packages come from and the key says whose they are, and a
 # fork that changes one without the other has a feed its printers refuse.
-FEED_URL="${FEED_URL:-http://reforge.8941973.xyz/apk}"
+#
+# THIS FORK'S HOST IS GITHUB PAGES (the A-to-PC/apk repository, pushed by the
+# feed publish step). Pages answers HTTPS only -- plain HTTP is a 301 back to
+# it -- which is fine because anvil-env.sh exports SSL_CERT_FILE at
+# HelixScreen's CA bundle, and apk verified the feed's certificate with it,
+# measured from a printer. Upstream's host (http://reforge.8941973.xyz/apk)
+# was the previous default here; printers flashed from those builds point at
+# a URL this fork never publishes to.
+FEED_URL="${FEED_URL:-https://a-to-pc.github.io/apk}"
 export FEED_URL
 
 # apk-tools: pinned by COMMIT and cloned rather than downloaded, because GitLab

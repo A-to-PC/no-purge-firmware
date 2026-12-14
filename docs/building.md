@@ -124,15 +124,16 @@ The URL printers ask is `bin/common.sh`'s `FEED_URL`, and every build bakes it
 into `anvil-core` as `/usr/data/anvil/etc/apk/repositories`:
 
 ```
-http://reforge.8941973.xyz/apk/mipsel_xburst2/anvil.adb
+https://a-to-pc.github.io/apk/mipsel_xburst2/anvil.adb
 ```
 
-Serve the tarball's contents at `http://reforge.8941973.xyz/apk/` — the arch
-directory comes out of the tarball — and printers pick the feed up with
-`apk update && apk upgrade`. The entry ends in the index file rather than
-naming a directory because that is how apk tells the two layouts apart: a
-`.adb` path is read as an index in place with the packages beside it, and
-anything else sends it looking for `<url>/<arch>/APKINDEX.tar.gz`.
+That host is the `A-to-PC/apk` repository served by GitHub Pages: pushing the
+staged `work/feed-site/` tree to its `main` branch is the whole publish step,
+and printers pick the feed up with `apk update && apk upgrade`. The entry ends
+in the index file rather than naming a directory because that is how apk tells
+the two layouts apart: a `.adb` path is read as an index in place with the
+packages beside it, and anything else sends it looking for
+`<url>/<arch>/APKINDEX.tar.gz`.
 
 From a local build, the same layout without the tarball:
 
@@ -148,16 +149,20 @@ the far end. It refuses to publish an unsigned feed — `ALLOW_UNSIGNED=1` to
 insist — because a printer verifies against the public key that shipped in its
 own `anvil-core`, and packages nothing signed are packages it will not install.
 
-**Plain HTTP, deliberately.** apk's libfetch verifies TLS peers against a
-certificate bundle this printer does not have, and every package is signed —
-the signature, not the transport, is what decides whether a printer installs
-one. `docs/notes/85-packaging.md` has the detail.
+**HTTPS, verified.** GitHub Pages answers HTTPS only (plain HTTP is a 301
+back to it). The rootfs ships no CA store, so apk's TLS verification used to
+be impossible — but HelixScreen carries a full CA bundle for its own fetches,
+apk links OpenSSL, and OpenSSL reads `SSL_CERT_FILE`. `anvil-env.sh` exports
+it, measured working from a printer. Every package and the index are signed
+besides, and the signature — not the transport — is what decides whether a
+printer installs one. `docs/notes/85-packaging.md` has the detail.
 
-**The host does not exist yet.** The URL ships anyway, and that is the point: a
-feed cannot tell a printer where the feed is, so the pointer has to travel in
-the `.tgz`. Machines installed today start fetching the day the host answers.
-Until then `apk upgrade` reports the repository as unavailable, and every other
-apk command — `apk add ./file.apk` included — is unaffected.
+**The URL travels in the `.tgz`**, because a feed cannot tell a printer where
+the feed is. Printers flashed from builds before the URL moved here point at
+upstream's host and need one USB flash to switch; from then on `apk upgrade`
+(or the `UPDATE_FIRMWARE` macro) is enough. An unreachable feed fails only
+`apk upgrade` — every other apk command, `apk add ./file.apk` included, is
+unaffected.
 
 ## One kind of flag
 

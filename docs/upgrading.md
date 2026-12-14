@@ -1,9 +1,36 @@
-# Upgrading, and your files
+# Updating, and your files
 
-A newer release installs exactly like the first flash: stick in, power on.
-Nothing you have set is asked for again. This page is the line between the
-files that are yours and the files the mod overwrites without asking, because
-that line is what makes an update safe.
+There are two ways to update: over the network, from the printer itself, or
+by USB stick, the same way you installed. Nothing you have set is asked for
+again by either. The second half of this page is the line between the files
+that are yours and the files the mod overwrites without asking, because that
+line is what makes an update safe.
+
+---
+
+## Updating over the network
+
+The printer checks for updates twice a day on its own and says so in the
+console when something is waiting. It never installs anything by itself.
+
+To update, run **`UPDATE_FIRMWARE`** — from the macro list on the touchscreen,
+or typed into the console in Mainsail. It refuses to run while a print is
+going, downloads only what changed (a small fix is kilobytes, not the whole
+58 MB package), keeps every file of yours, and tells you when it is done.
+Then power the printer off and on once to finish — the update is not fully
+applied until that power cycle, and the printer will not do it for you
+mid-anything.
+
+**`CHECK_FIRMWARE_UPDATES`**, same two places, asks the question without
+changing anything.
+
+Updates installed this way are exactly the released packages, signed, and the
+printer refuses anything whose signature does not match the key it was
+installed with.
+
+One honest limitation: the network path updates the mod itself. The rare
+release that changes the FlashForge side of the system (the stock boot
+program) still needs the USB stick, and its release notes will say so.
 
 ---
 
@@ -32,7 +59,7 @@ nothing.
 
 ---
 
-## Upgrading
+## Updating by USB stick
 
 A newer release installs exactly like the first flash: stick in, power on.
 Your `printer.cfg` with its saved calibration, `moonraker-custom.conf`, **your
@@ -106,7 +133,4 @@ read them. Going back to stock returns the machine to the `printer.cfg` it had
 before you flashed the mod. Nothing is deleted — flash the mod again and your
 tuned copy is still there, exactly as you left it.
 
-The one thing a stock flash cannot bring back is FlashForge's Moonraker, which
-the stock package does not carry: the mod's build stays, it works, and Mainsail
-is happy with it. The details, and the ladder below it, are in
-[Support](support.md).
+The details, and the recovery ladder below it, are in [Support](support.md).

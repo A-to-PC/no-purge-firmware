@@ -1050,3 +1050,35 @@ step with a deploy secret, or a person with the release tarball.
   they are; `pkg.conf` reads them rather than restating them.
 * **It does not make the printer able to install other people's packages.** The
   architecture string is chosen specifically to make that fail loudly.
+
+## Phase 4 (15 Dec 2026): the operational half, decided and measured
+
+The two open items above are closed.
+
+**The host is GitHub Pages** — the `A-to-PC/apk` repository, served at
+`https://a-to-pc.github.io/apk`. `FEED_URL` in `bin/common.sh` now says so.
+Publishing is pushing `work/feed-site/` to that repository's `main`; nothing
+to run, nothing to pay for, bandwidth that scales past anything this fleet
+will ask of it. The predicted TLS failure happened exactly as written above
+("server certificate not trusted", measured from the printer), and the fix
+was cheaper than shipping a bundle: HelixScreen already ships
+`certs/ca-certificates.crt` on every printer, apk links OpenSSL, and OpenSSL
+reads `SSL_CERT_FILE`. `anvil-env.sh` exports it; `apk update` against the
+Pages feed then verifies TLS and reads the index (measured, same printer,
+same hour). `SSL_CA_CERT_FILE` — libfetch's own name — is ignored by this
+apk and was the first thing tried; it is the trap for whoever touches this
+next.
+
+**Signing is on.** The pair lives outside every checkout (`bin/apk-keygen.sh`
+made it; `config.env` names it), `build-packages.sh` signs each package and
+the index, and the public half ships in anvil-core. The feed's first signed
+publish replaces the unsigned transport-test feed the Pages repo was born
+with.
+
+**The printer's trigger exists now too** — `bin/anvil-update.sh`
+(check/install, print-state gate, the HelixScreen user-file stash the .tgz
+installer always did), the `update-check` longrun (looks twice a day, never
+installs), and the `ff-update.cfg` macros riding the new
+`gcode_shell_command.py` klippy extra. The same-day-rebuild blindness
+documented under versioning still holds: a rebuild on the day of a release
+needs `MOD_VER` pinned with a letter or printers will not see it.

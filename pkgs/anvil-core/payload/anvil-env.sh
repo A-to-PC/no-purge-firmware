@@ -113,6 +113,21 @@ case ":$PATH:" in
 esac
 export PATH
 
+# The CA bundle, for apk's HTTPS. The rootfs ships no CA store, so without
+# this every TLS fetch fails "server certificate not trusted" -- measured
+# against the package feed on GitHub Pages, which answers HTTPS only (plain
+# HTTP is a 301 back to it). apk links OpenSSL, and OpenSSL reads
+# SSL_CERT_FILE; SSL_CA_CERT_FILE was tried first and is ignored (also
+# measured). HelixScreen ships a full bundle for its own fetches, so the
+# printer already has one -- point at it rather than shipping a second copy
+# that would need its own updates. Guarded: a printer without HelixScreen
+# keeps a bare environment and apk says "not trusted" rather than pointing
+# at a path that does not exist.
+if [ -f "$MODDIR/helixscreen/certs/ca-certificates.crt" ]; then
+    SSL_CERT_FILE=$MODDIR/helixscreen/certs/ca-certificates.crt
+    export SSL_CERT_FILE
+fi
+
 # Callers that are about to run the interpreter use this to fail with a
 # sentence instead of a loader error.
 anvil_python_ok() {

@@ -58,7 +58,6 @@ hooks:
 not_in_nav: |
   releases/*
   printing.md
-  upgrading.md
 
 # Three audiences, and a reader should never fall from one into the next: the
 # printer's owner, someone who knows Klipper and wants to change what the
@@ -73,6 +72,7 @@ nav:
   - Using Reforge:
       - Is this for you: is-this-for-you.md
       - Installing: installing.md
+      - Updating: upgrading.md
       - Feature list: features.md
       - Your first print: first-print.md
       - Filament and spools: filament-and-spools.md
