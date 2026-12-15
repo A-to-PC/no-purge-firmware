@@ -29,6 +29,23 @@ both printer models or through every real-world workflow.
   a network update, the same way the USB installer has always applied it
   (`moonraker.conf` is the package's and follows the release;
   `moonraker-custom.conf` stays yours and is never rewritten).
+- **The two error messages at every boot are gone.** "1 new hardware
+  available" fired because the screen's expected-hardware list for both
+  Creator 5 models was missing `heater_fan dc24v_ctl` (and, on the plain
+  Creator 5, most of the machine's real fans and sensors — the lists now
+  match what the config actually declares, cross-checked against stock
+  firmware); telling the screen to ignore the fan never silenced it, because
+  ignored items are not consulted when deciding what is "new". "Could not
+  analyze PRINT_START macro" fired because the shipped configs sat in
+  Moonraker's config directory as symlinks, which Moonraker refuses to serve
+  (HTTP 403), and one refused file aborted the screen's whole analysis. They
+  are real files now; as a bonus the touchscreen can finally read the start
+  sequence and offer its print options. Confirmed on hardware: hardware
+  validation reports no issues, and the analysis completes on the first try.
+- The firmware packages now ship the `gcode_shell_command` Klipper module the
+  update macros are built on. A 14 Dec pre-release build carried the config
+  that uses it without the module itself, which halted Klipper at boot —
+  caught on our own printer, never released.
 
 ## [1.0.1] - 2026-12-15
 

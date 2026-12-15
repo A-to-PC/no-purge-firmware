@@ -94,6 +94,33 @@ link_one() {
     echo "link-prog: $dst -> $src"
 }
 
+# Like link_one, but a real COPY. For files Moonraker must serve over HTTP:
+# its path check refuses a symlink that resolves outside the config root with
+# a 403, and HelixScreen's PRINT_START analysis aborts on the first such
+# refusal -- "Could not analyze PRINT_START macro" on every boot, measured
+# 2026-12-15 (printer.base.cfg -> 403 while the regular-file printer.cfg
+# beside it served 200). Freshness is the postinsts': every package that
+# ships a .cfg re-runs this script after its files land, so the copy is
+# re-taken exactly when the source can have changed.
+copy_one() {
+    src="$MODDIR/$1"
+    dst="$2"
+
+    [ -f "$src" ] || { echo "link-prog: no $src -- leaving $dst alone"; return 0; }
+
+    # Already right: a regular file with identical content. A symlink never
+    # passes (-L first, cmp follows it), so old installs migrate to copies.
+    if [ ! -L "$dst" ] && cmp -s "$src" "$dst"; then
+        return 0
+    fi
+
+    mkdir -p "$(dirname "$dst")"
+    rm -f "$dst.anvil-new"
+    cp "$src" "$dst.anvil-new"
+    mv -f "$dst.anvil-new" "$dst"
+    echo "link-prog: $dst <= $src (copied)"
+}
+
 link_one prog/firmwareExe   /usr/prog/PROGRAM/software/firmwareExe
 link_one prog/start.sh      /usr/prog/klipper/start.sh
 
@@ -319,26 +346,30 @@ if [ -f "$MODDIR/bin/anvil-migrate-printer-config.sh" ]; then
         "$CONFIG_DIR/printer.cfg"
 fi
 
-# Klipper resolves [include] against the directory of the file doing the
-# including -- configfile.py: `dirname = os.path.dirname(source_filename)`,
-# the path as opened, NOT the resolved target. So a symlinked printer.base.cfg
-# finds the seeded printer.filament.cfg and friends beside it, which is what
-# lets those stay stock and unpackaged.
+# COPIES, NOT LINKS, and the reason is Moonraker rather than Klipper. These
+# files sit in Moonraker's config root and must download over HTTP:
+# HelixScreen walks printer.cfg's include graph through
+# /server/files/config/<name> to analyze START_PRINT, and Moonraker 403s a
+# symlink that resolves outside the root -- one refused file aborts the whole
+# walk, which put "Could not analyze PRINT_START macro" on the screen at
+# every boot. Klipper never cared (it resolves [include] against the
+# directory of the file doing the including, configfile.py's
+# os.path.dirname of the path as opened), so copies change nothing for it:
+# they sit beside printer.cfg exactly as the links did.
 #
 # EVERY .cfg IN $MODDIR/config, not a list of names: printer.base.cfg and the
 # ff-*.cfg are anvil-klipper-config's, timelapse.cfg is anvil-timelapse's, and
-# a package added later ships its own the same way. Klipper needs each of them
-# beside printer.cfg -- printer.base.cfg includes them by bare name -- and a
-# named list here is a file that resolves on a fresh install, where the
-# installer copies $MODDIR/config across, and goes stale on the `apk upgrade`
-# that only runs this script. Linking whatever is there covers both.
+# a package added later ships its own the same way. Staleness is covered the
+# same way it was for links: every package that ships one of these calls this
+# script from its postinst, after its files are in place, and copy_one
+# re-copies exactly the files whose content changed.
 #
 # .cfg only. The .conf beside them are Moonraker's, and moonraker-custom.conf
 # is the owner's file to edit -- the installer copies those, once, so an edit
-# survives rather than being overwritten by a link to the package's copy.
+# survives rather than being overwritten by the package's copy.
 for _f in "$MODDIR"/config/*.cfg; do
     [ -f "$_f" ] || continue
-    link_one "config/$(basename "$_f")" "$CONFIG_DIR/$(basename "$_f")"
+    copy_one "config/$(basename "$_f")" "$CONFIG_DIR/$(basename "$_f")"
 done
 
 # AFC's state (ff-afc.cfg's VarFile): lane maps, spools, runout lanes and
@@ -359,7 +390,7 @@ fi
 MACHINE=$(sed -n 's/^MACHINE=//p' /usr/prog/app_startup.sh 2>/dev/null | head -1)
 case "$MACHINE" in
     Creator5|Creator5Pro)
-        link_one "config/chamber/$MACHINE.cfg" "$CONFIG_DIR/printer.chamber.cfg" ;;
+        copy_one "config/chamber/$MACHINE.cfg" "$CONFIG_DIR/printer.chamber.cfg" ;;
     *)
         # Not fatal: printer.base.cfg includes printer.chamber.cfg
         # unconditionally, so leaving what is there beats replacing it with a
