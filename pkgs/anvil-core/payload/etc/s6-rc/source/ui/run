@@ -26,7 +26,16 @@ HELIX_LOG_FILE=/usr/data/logs/helixscreen.log
 # would replace it behind the package's back. HelixScreen documents this
 # variable as the vendor opt-out.
 HELIX_DISABLE_AUTO_UPDATES=1
+# ...and these two give the opted-out install working buttons: the Updates
+# screen's Check/Install rows send these macros and mirror the firmware's
+# "check:" / "install:" console lines as their status text
+# (docs/devel/ENVIRONMENT_VARIABLES.md in the HelixScreen tree).
+HELIX_FIRMWARE_UPDATE_CHECK_CMD=CHECK_FIRMWARE_UPDATES
+HELIX_FIRMWARE_UPDATE_INSTALL_CMD=UPDATE_FIRMWARE
+HELIX_FIRMWARE_UPDATE_AUTOCHECK_CMD=SET_UPDATE_AUTOCHECK
 export HELIX_DATA_DIR HELIX_LOG_DEST HELIX_LOG_FILE HELIX_DISABLE_AUTO_UPDATES
+export HELIX_FIRMWARE_UPDATE_CHECK_CMD HELIX_FIRMWARE_UPDATE_INSTALL_CMD
+export HELIX_FIRMWARE_UPDATE_AUTOCHECK_CMD
 
 # The timezone database. The screen's timezone dropdown saves and re-applies
 # its choice on every boot (helixscreen.log shows it), but an unresolvable TZ

@@ -18,8 +18,13 @@ MODDIR=/usr/data/anvil
 # costs nothing), then twice a day. The feed is static files on a CDN, so the
 # poll is one conditional GET of a small index -- frequency is not a cost
 # worth tuning below politeness.
+#
+# `poll`, not `check`: poll honours the owner's automatic-check toggle (the
+# touchscreen's "Check for Updates Automatically", SET_UPDATE_AUTOCHECK) and
+# stays silent when it is off. Only this timer is silenced -- a human pressing
+# CHECK_FIRMWARE_UPDATES always gets an answer.
 sleep 120
 while :; do
-    $MODDIR/bin/anvil-update.sh check > /dev/null 2>&1
+    $MODDIR/bin/anvil-update.sh poll > /dev/null 2>&1
     sleep 43200
 done

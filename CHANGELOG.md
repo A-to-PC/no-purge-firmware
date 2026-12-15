@@ -4,6 +4,30 @@ All notable No Purge Firmware changes are recorded here. The project is in beta:
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
+## [1.1.1] - 2026-12-15
+
+### Added
+
+- **Update buttons on the touchscreen.** Settings → Updates now has a
+  **Check for Updates** row and an **Install Update** row, so updating no
+  longer requires typing a command. Check shows what's waiting right under
+  the row ("2 package(s) waiting", "up to date"); Install asks for
+  confirmation first, shows the firmware's progress as it goes, refuses
+  mid-print, and tells you when to power cycle. The console macros still
+  work exactly as before — the buttons send the same ones.
+- **"Check for Updates Automatically" toggle**, right under those rows. Off
+  means the twice-daily automatic check goes quiet — for people who prefer
+  to read the release notes and decide for themselves. Checking by hand
+  always works, and nothing ever installs on its own either way. The choice
+  survives updates and even a USB reflash.
+- A firmware update check now mentions where the release notes are.
+
+### Fixed
+
+- Pressing Install when the printer is already up to date now says
+  "nothing to install" instead of claiming an install happened and asking
+  for a needless power cycle.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

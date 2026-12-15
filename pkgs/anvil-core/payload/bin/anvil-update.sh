@@ -5,6 +5,17 @@
 #                                status file the UI reads. Network, no changes.
 #     anvil-update.sh install    refuse mid-print, then apk update + upgrade,
 #                                keeping HelixScreen's user files across it.
+#     anvil-update.sh poll       what the twice-daily service runs: check,
+#                                unless the owner turned the automatic check
+#                                off -- then exit 0 silently. A human's own
+#                                CHECK_FIRMWARE_UPDATES uses `check` and is
+#                                never silenced.
+#     anvil-update.sh autocheck [on|off|status]
+#                                own the automatic-check flag. Some owners want
+#                                to read release notes and decide, not be told;
+#                                off means the printer never mentions updates
+#                                until asked. Answers "autocheck: on|off",
+#                                which the touchscreen's toggle follows.
 #
 # Exit codes: 0 done (check: also "nothing to do"), 1 refused or failed,
 # 2 updates are waiting (check mode only, so a caller can branch on it).
@@ -17,10 +28,18 @@
 set -u
 
 MODDIR=/usr/data/anvil
+# anvil-env.sh appends to LD_LIBRARY_PATH, which a bare ssh session leaves
+# unset -- under set -u that expansion is fatal and the script dies before the
+# subcommand runs. Give it a value first.
+export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
 [ -f $MODDIR/anvil-env.sh ] && . $MODDIR/anvil-env.sh
 
 LOG=/usr/data/logs/anvil-update.log
 STATUS=/tmp/anvil-update-status
+# The owner's "don't tell me" flag. Under anvil-data, not $MODDIR: it must
+# survive both an apk upgrade (which replaces $MODDIR packages) and a USB
+# reflash (which wipes $MODDIR whole). Presence = automatic check off.
+AUTOCHECK_OFF=/usr/data/anvil-data/update-autocheck-off
 mkdir -p /usr/data/logs
 
 say() { echo "$*"; echo "$(date -u '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
@@ -56,6 +75,9 @@ do_check() {
     fi
     _up=$(apk upgrade --simulate 2>/dev/null | grep -c '^(')
     if [ "${_up:-0}" -gt 0 ]; then
+        # The notes line first, the count last: the touchscreen's status row
+        # keeps the final check: line, and the count is the better headline.
+        say "check: release notes: github.com/A-to-PC/no-purge-firmware/releases"
         say "check: $_up package(s) waiting -- UPDATE_FIRMWARE installs them"
         echo "$_up" > "$STATUS"
         return 2
@@ -75,6 +97,12 @@ do_install() {
         say "install: feed unreachable -- nothing changed"
         return 1
     fi
+    _up=$(apk upgrade --simulate 2>/dev/null | grep -c '^(')
+    if [ "${_up:-0}" -eq 0 ]; then
+        rm -f "$STATUS"
+        say "install: nothing to install -- already up to date"
+        return 0
+    fi
     rm -rf "$KEEP"; mkdir -p "$KEEP"
     for f in $HELIX_USER_FILES; do
         [ -f "$HELIX_CONF/$f" ] && cp -f "$HELIX_CONF/$f" "$KEEP/$f"
@@ -93,8 +121,25 @@ do_install() {
     return 0
 }
 
+do_autocheck() {
+    case "${1:-status}" in
+        on)  rm -f "$AUTOCHECK_OFF"; say "autocheck: on" ;;
+        off)
+            mkdir -p "$(dirname "$AUTOCHECK_OFF")"
+            touch "$AUTOCHECK_OFF"
+            say "autocheck: off"
+            ;;
+        *)
+            if [ -f "$AUTOCHECK_OFF" ]; then say "autocheck: off"; else say "autocheck: on"; fi
+            ;;
+    esac
+    return 0
+}
+
 case "${1:-}" in
     check)   do_check ;;
     install) do_install ;;
-    *) echo "usage: anvil-update.sh check|install"; exit 1 ;;
+    poll)    [ -f "$AUTOCHECK_OFF" ] && exit 0; do_check ;;
+    autocheck) do_autocheck "${2:-status}" ;;
+    *) echo "usage: anvil-update.sh check|install|poll|autocheck [on|off|status]"; exit 1 ;;
 esac
