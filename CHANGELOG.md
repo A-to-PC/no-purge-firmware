@@ -69,8 +69,8 @@ the OTA feed.
 
 - **Starting a big print no longer shuts the printer down.** A large file
   sliced without a prime tower could stop the printer with "MCU 'mcu'
-  shutdown: Timer too close" right as the print began. We saw it three times
-  using Upload and Print from Kobra Slicer with a 28 MB single-colour file.
+  shutdown: Timer too close" right as the print began. We saw it using Upload
+  and Print from Kobra Slicer with a 28 MB single-colour file.
   The cause was the print-start check, which read the whole file looking for
   a prime tower the slicer had switched off. On the printer that took over 7
   seconds, long enough for Klipper to lose count of the board's clock. It now
