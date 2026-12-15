@@ -111,7 +111,7 @@ inside a public package.
 The job publishes only if the whole brick-safety suite passes on the replica,
 and then re-runs the end-to-end install against the exact `dist/*.tgz` files
 that get attached — not against a package built from the same tree, but those
-files. Releases are marked pre-release.
+files.
 
 ## Publishing the feed
 

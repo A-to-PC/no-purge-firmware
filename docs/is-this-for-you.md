@@ -101,7 +101,7 @@ takes all of them at once.
 ## The risk
 
 This is unofficial, reverse-engineered firmware modification. It is not
-endorsed by FlashForge, it voids whatever warranty you had, and **you alone
+endorsed by FlashForge, and **you alone
 are responsible for what happens to your printer**. Mistakes here are not
 hypothetical — a wrong Z offset drives the nozzle through the build plate,
 and a failed grab or missing check can end like this:
