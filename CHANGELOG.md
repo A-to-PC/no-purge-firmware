@@ -27,6 +27,12 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   seconds — that you can restate in `printer.cfg`: raise it, lower it, or set it
   to `0` to keep the light on after a job (boot-on and the home-screen switch
   stay as they were). Default is still 10 minutes. `anvil-klipper-config` only.
+- **The toolhead parks at the front-left home corner after a print.** When a job
+  ends or is cancelled, the head docks its tool and then travels to the X/Y home
+  corner (front-left, 0,0) instead of stopping on the safe line directly in front
+  of the tool docks — so it is out of the way of the bed and the docks when you
+  reach in to clean. Only runs when the axes are homed, so an error-path cancel
+  is unaffected. `anvil-klipper-config` only.
 
 ## [1.1.1] - 2026-12-15
 
