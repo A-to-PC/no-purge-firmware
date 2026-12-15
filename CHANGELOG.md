@@ -76,7 +76,8 @@ the OTA feed.
   seconds, long enough for Klipper to lose count of the board's clock. It now
   skips the search when the tower is off, and never reads more than 8 MB when
   it is on. The same file now takes 0.2 s instead of 7.4 s, and the settings
-  read from it are unchanged. `anvil-klipper` only.
+  read from it are unchanged. Confirmed on the printer: the same file, sent
+  with Upload and Print, now starts without a fault. `anvil-klipper` only.
 - **`CLEAN=0` works again.** A file whose start gcode says
   `START_PRINT ... CLEAN=0` skips the prime and wipe for that print only;
   otherwise the Prime setting decides, as before. v1.0.0 had dropped it while
