@@ -13,6 +13,11 @@ line is what makes an update safe.
 The printer checks for updates twice a day on its own and says so in the
 console when something is waiting. It never installs anything by itself.
 
+The touchscreen does not put a waiting update on its notification bell yet.
+That is planned: a count on the bell, tap it, tap Update. Until then, look
+under **Settings → Updates** on the touchscreen, or run
+**`CHECK_FIRMWARE_UPDATES`**.
+
 To update, run **`UPDATE_FIRMWARE`** — from the macro list on the touchscreen,
 or typed into the console in Mainsail. It refuses to run while a print is
 going, downloads only what changed (a small fix is kilobytes, not the whole

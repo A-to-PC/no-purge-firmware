@@ -52,6 +52,11 @@ A checked box happened on that machine; an empty one has not, yet.
   correctly uses its heater-free chamber configuration
 - [x] **Creator 5 (non-Pro)** — package installed and exercised on hardware;
   see the feature-specific validation notes in the [feature list](docs/features.md)
+- [ ] **Updates over the network** — the printer checks the signed feed twice
+  a day and installs only when you say so (Settings → Updates, or
+  `UPDATE_FIRMWARE`). Planned: a waiting update shows as a count on the
+  touchscreen's notification bell, one tap to install — see
+  [Updating](docs/upgrading.md)
 - [x] **Going back to stock** — tested with the matching stock packages; the
   stock package restores everything it carries. Moonraker is not in it, so
   the mod's build stays and keeps working — see [Support](docs/support.md)

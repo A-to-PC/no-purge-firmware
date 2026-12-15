@@ -1,5 +1,20 @@
 # Known issues
 
+## A waiting update is not announced on the touchscreen
+
+**Status: planned.**
+
+The printer checks for updates twice a day, but the result only reaches the
+console and the Settings → Updates screen. Nothing appears on the
+touchscreen's notification bell, so an update can sit unnoticed.
+
+The plan: when an update is waiting, the bell shows a count; tapping the
+notification offers Update, which installs it the same way `UPDATE_FIRMWARE`
+does (never mid-print).
+
+Until then, open **Settings → Updates**, or run `CHECK_FIRMWARE_UPDATES` from
+the macro list or Mainsail's console. See [Updating](upgrading.md).
+
 ## OrcaSlicer sends a 3MF file instead of G-code
 
 Some OrcaSlicer-family profiles (the FlashForge/Kobra machines among them)
