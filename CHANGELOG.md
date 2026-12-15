@@ -11,7 +11,10 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`
 → "Feed-only fixes and the every-fifth release").
 
-<!-- none yet -->
+- **Persistent SSH host keys.** dropbear no longer regenerates its host key on
+  every boot. The key is kept in `anvil-data` (surviving both an OTA upgrade
+  and a USB reflash), so `ssh`/`plink`/Mainsail tooling stops greeting you with
+  a "host key changed" warning after every power cycle. `anvil-core` only.
 
 ## [1.1.1] - 2026-12-15
 
