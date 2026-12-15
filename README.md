@@ -11,9 +11,16 @@ Packages are published on the
 [Releases page](https://github.com/A-to-PC/no-purge-firmware/releases) —
 two files per release, one per model.
 
-> **Unofficial and unaffiliated with FlashForge.** You are responsible for
-> your machine. See [Status](#status) for what has actually been tried on
-> hardware before you flash anything.
+> **Disclaimer: use at your own risk.** This firmware is unofficial. It is not
+> made, endorsed or supported by FlashForge, and installing it may void your
+> printer's warranty. It is provided "as is", without warranty of any kind.
+> To the extent the law allows, A to PC and the contributors accept no
+> responsibility or liability for any damage, injury, fire, failed print,
+> lost data, lost income or other loss that comes from installing, using or
+> removing it. You install and run it entirely at your own risk, and you are
+> responsible for your machine and for supervising it while it runs. See
+> [Status](#status) for what has actually been tried on hardware before you
+> flash anything.
 
 ---
 

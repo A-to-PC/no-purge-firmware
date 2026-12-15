@@ -101,8 +101,13 @@ takes all of them at once.
 ## The risk
 
 This is unofficial, reverse-engineered firmware modification. It is not
-endorsed by FlashForge, and **you alone
-are responsible for what happens to your printer**. Mistakes here are not
+made, endorsed or supported by FlashForge, and installing it may void your
+printer's warranty. It is provided "as is", without warranty of any kind. To
+the extent the law allows, A to PC and the contributors accept no
+responsibility or liability for any damage, injury, fire, failed print, lost
+data, lost income or other loss that comes from installing, using or
+removing it. **You install and run it entirely at your own risk, and you
+alone are responsible for what happens to your printer.** Mistakes here are not
 hypothetical — a wrong Z offset drives the nozzle through the build plate,
 and a failed grab or missing check can end like this:
 
