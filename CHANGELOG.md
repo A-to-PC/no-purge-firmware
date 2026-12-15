@@ -11,6 +11,12 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`
 → "Feed-only fixes and the every-fifth release").
 
+- **`CLEAN=0` works again** (r9, stamp `20261215f`, klipper-config only).
+  A file whose start gcode says `START_PRINT ... CLEAN=0` skips the prime and
+  wipe for that print only; otherwise the Prime setting decides, as before.
+  v1.0.0 had dropped it while the docs and tests still promised it. The
+  qa-static lane is clean again (468 passed, 0 failed); the one other failure
+  was a test still expecting the old feed address.
 - **Every park ends 3 mm back, no exceptions** (r8, stamp `20261215f`). One
   setting, `park_retract` (3) in `ff-filament.cfg`, now sets how far back the
   filament is left at every stop, matching the slicer's 3 mm toolchange

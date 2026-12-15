@@ -37,7 +37,7 @@ ARCH = "mipsel_xburst2"
 # out so that changing it there is a deliberate act with a test to update and
 # not a typo that ships. A FORK DOES NOT TOUCH THIS -- FEED_URL is set in
 # config.env, which this does not read.
-FEED_URL_DEFAULT = "http://reforge.8941973.xyz/apk"
+FEED_URL_DEFAULT = "https://a-to-pc.github.io/apk"
 INDEX_NAME = "anvil.adb"
 
 
