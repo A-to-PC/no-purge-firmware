@@ -11,6 +11,17 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`
 → "Feed-only fixes and the every-fifth release").
 
+_Nothing queued — the four fixes that were here are folded into 1.1.2 below._
+
+## [1.1.2] - 2026-12-15
+
+Three HelixScreen fixes (false filament warning, dead accelerometer-calibration
+buttons, a too-small light bulb), plus the four feed-only firmware fixes since
+1.1.1 folded into a tagged `.tgz`. The screen fixes ride in the HelixScreen
+binary; the firmware fixes were already live on the OTA feed.
+
+### Added
+
 - **Persistent SSH host keys.** dropbear no longer regenerates its host key on
   every boot. The key is kept in `anvil-data` (surviving both an OTA upgrade
   and a USB reflash), so `ssh`/`plink`/Mainsail tooling stops greeting you with
@@ -20,6 +31,33 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   after the job finishes or is cancelled, so it isn't left burning for hours.
   Boot-on and the home-screen light switch are unchanged — tap it back on any
   time and it stays on until the next job ends. `anvil-klipper-config` only.
+
+### Changed
+
+- **The toolhead parks at the back-left corner after a print.** When a job
+  ends or is cancelled, the head docks its tool and then travels to the back-left
+  corner (X0, Y256 — just short of the Y max) instead of stopping on the safe
+  line directly in front of the tool docks — so it is out of the way of the bed
+  and the docks when you reach in to clean. Only runs when the axes are homed, so
+  an error-path cancel is unaffected. `anvil-klipper-config` only.
+- **The home-screen light-bulb icon is larger.** The bulb is the tile's primary
+  glyph and read too small at the shared icon size; it is now one size step
+  bigger. HelixScreen only.
+
+### Fixed
+
+- **Accelerometer calibrations run from the touchscreen again.** Settings →
+  Printer → Accelerometer → Calibrate X / Y / All now actually start the
+  resonance run, and Save on the results writes the new shaper into
+  `printer.cfg` and restarts Klipper to apply it. Before, the buttons
+  responded to the tap and did nothing: the
+  calibrator was never wired up when the screen was opened from there, so every
+  run failed silently. Both the Accelerometer chip and the Advanced row now go
+  through one shared opener, so neither door can drift again. HelixScreen only.
+- **No false filament warning at print start.** A lane that has never been
+  weighed or linked to Spoolman no longer trips the print-start weight check —
+  an un-measured lane now reads as "unknown" instead of "empty". A metered lane
+  still warns correctly when it is genuinely low. HelixScreen only.
 - **Chamber light-off now actually arms, and its delay is adjustable.** The
   first build of the auto-off above shipped without the line in `END_PRINT`
   that starts the countdown, so the light never went off; this restores it. The
@@ -27,12 +65,6 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   seconds — that you can restate in `printer.cfg`: raise it, lower it, or set it
   to `0` to keep the light on after a job (boot-on and the home-screen switch
   stay as they were). Default is still 10 minutes. `anvil-klipper-config` only.
-- **The toolhead parks at the back-left corner after a print.** When a job
-  ends or is cancelled, the head docks its tool and then travels to the back-left
-  corner (X0, Y256 — just short of the Y max) instead of stopping on the safe
-  line directly in front of the tool docks — so it is out of the way of the bed
-  and the docks when you reach in to clean. Only runs when the axes are homed, so
-  an error-path cancel is unaffected. `anvil-klipper-config` only.
 
 ## [1.1.1] - 2026-12-15
 
