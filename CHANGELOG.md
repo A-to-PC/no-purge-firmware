@@ -11,6 +11,12 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`
 → "Feed-only fixes and the every-fifth release").
 
+- **Filament load ends 3 mm back, not 5** (r7). Both loads, idle and paused
+  mid-print, pulled the filament back 5 mm, but the slicer only pushes 3 mm
+  back when that head next prints (its toolchange park). The 2 mm gap starved
+  the first bead after every filament change for a split second. The load
+  retract (`variable_print_retract`) is now 3, matching the slicer's park and
+  the end-of-print retract. klipper-config only.
 - **"Initial purge" is now "Prime"** (r6, stamp `20261215e`). A four-head
   printer never needs a colour purge; the start-of-print step only primes each
   nozzle and wipes it so the first line flows. The touchscreen rows now read
