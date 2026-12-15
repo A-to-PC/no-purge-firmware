@@ -187,14 +187,21 @@ have printed a thing. (`UPDATE_FIRMWARE` does apply the whole backlog in one
 year's changes is a large, riskier download, and a bad package hurts more in a
 long chain than a short one.)
 
-So **the `[Unreleased]` section is the counter — when it reaches five bullets,
+So **the `[Unreleased]` section is the counter — when it reaches the threshold,
 cut a full `.tgz` release** (`make release` / `build-reforge.sh`), fold those
-five bullets into the new versioned changelog entry, publish the `.tgz` and the
-feed together, and clear the `[Unreleased]` section back to empty. That keeps a
-fresh USB install never more than five feed fixes from current, so a newcomer's
-first update is always small and safe. Five is a ceiling, not a quota: a fix a
-fresh install or recovery genuinely needs (the screen package, Moonraker,
-Mainsail, anything the USB baseline must carry) can trigger a release earlier.
+bullets into the new versioned changelog entry, publish the `.tgz` and the feed
+together, and clear the `[Unreleased]` section back to empty. That keeps a fresh
+USB install never more than a threshold's worth of feed fixes from current, so a
+newcomer's first update stays small and safe.
+
+**The threshold is a tunable dial, currently five — not a sacred number.** What
+actually matters is the *size and risk* of the backlog a newcomer would pull,
+not the count. A run of trivial one-line config fixes (dropbear, and the next
+couple look just as small) could sit happily at ten, twenty-five, more — if we
+are pushing ten a day and hit five in two hours, raise it. A single heavy or
+risky change (the screen binary, Moonraker, Mainsail, anything a fresh install
+or recovery must carry) can justify wrapping a release *before* the count is
+reached. Start at five, watch how it feels, and move the dial deliberately.
 
 ## One kind of flag
 
