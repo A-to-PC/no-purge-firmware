@@ -164,6 +164,30 @@ upstream's host and need one USB flash to switch; from then on `apk upgrade`
 `apk upgrade` — every other apk command, `apk add ./file.apk` included, is
 unaffected.
 
+## Feed-only fixes and the every-fifth release
+
+Not every fix needs a tagged GitHub release. The feed and the `.tgz` releases
+are independent channels: publishing a changed package to the feed reaches
+every installed printer over the air on its next check, while the `.tgz`
+releases exist only for USB install and recovery.
+
+So the normal cadence is **feed-only**: build just the changed package, let its
+`PKG_RELEASE` date-stamp bump the `-r` revision, publish to the feed, and add
+one bullet to the **`## [Unreleased] — feed-only`** section at the top of
+`CHANGELOG.md`. No version bump, no tag, no `.tgz`. A printer keeps reporting
+its last released `MOD_NAME`; apk tracks the newer package underneath.
+
+The cost of feed-only is drift: a fresh USB install from the last release is
+behind the feed by exactly the fixes published since. To cap that, **the
+`[Unreleased]` section is the counter — when it reaches five bullets, cut a
+full `.tgz` release** (`make release` / `build-reforge.sh`), fold those five
+bullets into the new versioned changelog entry, publish the `.tgz` and the feed
+together, and clear the `[Unreleased]` section back to empty. Five is a ceiling,
+not a quota: a fix that matters to a USB installer or to recovery (the screen
+package, Moonraker, Mainsail, anything a fresh install must have) can trigger a
+release earlier. The rule only guarantees a USB install is never more than five
+feed fixes stale.
+
 ## One kind of flag
 
 There used to be two, and the distinction was the thing to keep straight.

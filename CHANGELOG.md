@@ -4,6 +4,15 @@ All notable No Purge Firmware changes are recorded here. The project is in beta:
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
+## [Unreleased] — feed-only
+
+Fixes published to the OTA feed but not yet in a tagged `.tgz` release. Each
+bullet is one feed push; when this list reaches **five**, cut a release, fold
+these into its versioned entry, and clear this section (see `docs/building.md`
+→ "Feed-only fixes and the every-fifth release").
+
+<!-- none yet -->
+
 ## [1.1.1] - 2026-12-15
 
 ### Added
