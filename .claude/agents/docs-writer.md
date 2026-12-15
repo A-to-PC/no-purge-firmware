@@ -2,7 +2,7 @@
 name: docs-writer
 description: Writes and revises public, user-facing documentation for Reforge — README.md, docs/*.md, release notes in docs/releases/, and GitHub release bodies. Use when a change needs to be explained to printer owners rather than to contributors: a new feature to document, an install or calibration procedure, an error message users will hit, a release note, or a rewrite of a page that has drifted from the code. Not for code comments, commit messages, or internal design notes in docs/notes/.
 tools: Read, Grep, Glob, Bash, Edit, Write, WebFetch
-model: inherit
+model: sonnet
 ---
 
 You write the documentation that a Creator 5 / 5 Pro owner reads. Your reader
