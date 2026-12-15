@@ -20,6 +20,13 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   after the job finishes or is cancelled, so it isn't left burning for hours.
   Boot-on and the home-screen light switch are unchanged — tap it back on any
   time and it stays on until the next job ends. `anvil-klipper-config` only.
+- **Chamber light-off now actually arms, and its delay is adjustable.** The
+  first build of the auto-off above shipped without the line in `END_PRINT`
+  that starts the countdown, so the light never went off; this restores it. The
+  delay is now a setting — `variable_off_delay` on `[gcode_macro _FF_LIGHT]`, in
+  seconds — that you can restate in `printer.cfg`: raise it, lower it, or set it
+  to `0` to keep the light on after a job (boot-on and the home-screen switch
+  stay as they were). Default is still 10 minutes. `anvil-klipper-config` only.
 
 ## [1.1.1] - 2026-12-15
 
