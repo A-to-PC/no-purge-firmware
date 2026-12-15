@@ -32,10 +32,10 @@ A checked box happened on that machine; an empty one has not, yet.
   updater does it; your unit's factory calibration imports itself on the
   first boot
 - [x] **Printing** — gcode straight from the slicer, nothing edited
-- [ ] **Skip the pre-print purge** — `variable_initial_purge: 0` (or
-  `SET_INITIAL_PURGE ENABLE=0`) turns off the pre-print nozzle purge+clean for
-  a towerless / slicer-primed workflow; `LENGTH=<mm>` sets how much it purges
-  when on. Creator 5 and Creator 5 Pro — see
+- [ ] **Prime before a print** — Settings → Printing → Prime on the
+  touchscreen (or `SET_INITIAL_PURGE ENABLE=0|1`) turns the pre-print nozzle
+  prime+wipe on or off; `LENGTH=<mm>` sets how much it primes. Four heads
+  means no colour purge, ever — just a few mm to get the flow going. Creator 5 and Creator 5 Pro — see
   [Filament and spools](docs/filament-and-spools.md)
 - [x] **Toolchanges** — a current Klipper with real toolchanger support, in
   place of the 0.12-era tree FlashForge ships

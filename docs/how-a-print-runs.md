@@ -130,7 +130,7 @@ START_PRINT TOOLS=0:220,2:240 BED=60 LEVEL=1 SOAK=300
 |---|---|
 | `TOOLS=0:220,2:240` | every tool the file uses, with its clean temperature. A bare `TOOLS=0,2` also works |
 | `BED=`, `NOZZLE=`, `LAYER=` | the print's bed, nozzle and first-layer height |
-| `CLEAN=0` | skip the pre-print purge and wipe |
+| `CLEAN=0` | skip the pre-print prime and wipe |
 | `LEVEL=1` | probe a fresh mesh instead of loading the saved one |
 | `SOAK=<seconds>` | dwell after the bed reaches target. The app waited 5 minutes; the default here is 0 |
 | `DEFER_MESH=1` | stop after the clean and the soak; the file's own `ADAPTIVE_MESH` does the rest (below) |

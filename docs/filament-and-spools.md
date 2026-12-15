@@ -107,11 +107,14 @@ filament before the print starts, not in the middle of one.
 
 ---
 
-## Skip the pre-print purge
+## Prime before a print
 
-Before the first layer, `START_PRINT` runs a nozzle purge and cold wipe at the
-chute — it extrudes a length of filament to get a clean, pressurised nozzle,
-then wipes. On a towerless or slicer-primed workflow you may want to own
+Before the first layer, `START_PRINT` primes each nozzle at the chute and
+cold-wipes it — it extrudes a short length of filament so the nozzle is
+pressurised and the first line flows, then wipes. With four heads there is no
+colour to purge, so this is a prime, not a purge; a few millimetres is
+plenty. On the touchscreen it is **Settings → Printing → Prime** and
+**Prime length (mm)**. On a slicer-primed workflow you may want to own
 priming from the slicer instead and skip this step entirely.
 
 Turn it off by editing one line in `ff-filament.cfg` (through Mainsail's config
@@ -121,20 +124,22 @@ editor, which keeps your change across updates):
 variable_initial_purge: 0
 ```
 
-`1` is the default and the stock behaviour. To flip it for the current session
-without editing the file:
+`1` is the default and the stock behaviour. To flip it from the console
+without editing the file (the choice is saved and survives restarts):
 
 ```gcode
-SET_INITIAL_PURGE ENABLE=0        ; skip the pre-print purge this session
-SET_INITIAL_PURGE ENABLE=1        ; run it again
+SET_INITIAL_PURGE ENABLE=0        ; skip the prime
+SET_INITIAL_PURGE ENABLE=1        ; prime again
 ```
 
-When it is on, `LENGTH=<mm>` sets how much filament the purge extrudes — the
-same `variable_purge_length` (50 mm out of the box):
+The command keeps its original name so apps and slicers that already send it
+still work. When it is on, `LENGTH=<mm>` sets how much filament the prime
+extrudes — the same `variable_purge_length` (50 mm out of the box), which is
+also what the `PURGE` macro uses when no length is given:
 
 ```gcode
 SET_INITIAL_PURGE ENABLE=1 LENGTH=5
 ```
 
-The purge on/off is a printer setting here, not something the slicer switches.
+The prime on/off is a printer setting here, not something the slicer switches.
 It applies to both the Creator 5 and the Creator 5 Pro.

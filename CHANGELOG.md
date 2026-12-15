@@ -11,7 +11,17 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`
 → "Feed-only fixes and the every-fifth release").
 
-_Nothing queued — the four fixes that were here are folded into 1.1.2 below._
+- **"Initial purge" is now "Prime"** (r6, stamp `20261215e`). A four-head
+  printer never needs a colour purge; the start-of-print step only primes each
+  nozzle and wipes it so the first line flows. The touchscreen rows now read
+  **Prime** and **Prime length (mm)**, and the macro description and console
+  replies say "prime". Wording only: the `SET_INITIAL_PURGE` command and its
+  saved variables keep their names, so saved settings and any app or slicer
+  that sends it carry on unchanged. The touchscreen's out-of-range warning
+  still says "Purge length" until the next HelixScreen binary build. This push
+  re-stamps anvil-core, klipper, moonraker and timelapse along with
+  helixscreen and klipper-config, because the touchscreen package's revision
+  follows the release stamp; nothing in those four changed.
 
 ## [1.1.2] - 2026-12-15
 
