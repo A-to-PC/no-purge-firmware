@@ -39,6 +39,11 @@ HELIX_FIRMWARE_UPDATE_STATUS_CMD=_FIRMWARE_UPDATE_STATUS
 export HELIX_DATA_DIR HELIX_LOG_DEST HELIX_LOG_FILE HELIX_DISABLE_AUTO_UPDATES
 export HELIX_FIRMWARE_UPDATE_CHECK_CMD HELIX_FIRMWARE_UPDATE_INSTALL_CMD
 export HELIX_FIRMWARE_UPDATE_AUTOCHECK_CMD HELIX_FIRMWARE_UPDATE_STATUS_CMD
+# The firmware's own name, version and tag image, for the touchscreen's
+# Help & About -> About Firmware screen. anvil-core's build.sh writes the file.
+# A HelixScreen that does not know the variable ignores it.
+HELIX_FIRMWARE_INFO_FILE=$MODDIR/etc/firmware-info
+export HELIX_FIRMWARE_INFO_FILE
 
 # The timezone database. The screen's timezone dropdown saves and re-applies
 # its choice on every boot (helixscreen.log shows it), but an unresolvable TZ

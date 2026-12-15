@@ -172,6 +172,15 @@ TEST_ENV="${TEST_ENV:-$ROOT/test.env}"
 MOD_VER="${MOD_VER:-$(date -u +%Y%m%d)}"
 export MOD_VER
 
+# What the touchscreen's About Firmware screen says (anvil-core writes them to
+# $MODDIR/etc/firmware-info). FW_RELEASE is the human version, "1.2.0"; empty
+# shows MOD_VER instead. Set any of them in config.env.
+FW_NAME="${FW_NAME:-No Purge Firmware}"
+FW_RELEASE="${FW_RELEASE:-}"
+FW_MAKER="${FW_MAKER:-A to PC}"
+FW_URL="${FW_URL:-https://github.com/A-to-PC/no-purge-firmware}"
+export FW_NAME FW_RELEASE FW_MAKER FW_URL
+
 # The stock packages are downloads like everything else in vendor/, pinned by
 # name and sha256 in versions.env. Set either variable in config.env to build
 # against firmware you downloaded yourself; leave it and fetch-assets.sh puts

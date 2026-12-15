@@ -18,6 +18,12 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   this firmware runs it, so it never found it and Klipper ran at normal
   priority. Klipper's start script now raises its own priority, the same
   thread and the same level as stock.
+- **About is now two entries: About HelixScreen and About Firmware.**
+  Settings → Help & About keeps HelixScreen's own About screen unchanged and
+  adds **About Firmware**, which shows this firmware's name, version, build,
+  maker and website. Needs the matching HelixScreen build; an older one
+  ignores the new firmware file and shows the single About entry as before.
+  *(Coded, not yet built or tested.)*
 
 ## [1.2.0] - 2026-12-16
 

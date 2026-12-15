@@ -109,6 +109,23 @@ EOF
 pkg_stage "$PKG_WORK/gen/repositories" "etc/apk/repositories"
 pkg_say "anvil-core: feed is $FEED_URL/$IPK_ARCH/$PKG_INDEX_NAME"
 
+# WHAT THE TOUCHSCREEN CALLS THIS FIRMWARE. HelixScreen reads this file through
+# HELIX_FIRMWARE_INFO_FILE (exported by etc/s6-rc/source/ui/run) and shows it
+# under Help & About -> About Firmware. Generated, because the version is the
+# build's: FW_RELEASE when config.env names one, else the build date. Image
+# paths are relative to this file's folder ($MODDIR/etc), so a new logo is a
+# file swap under payload/etc/branding/ and one line here.
+cat > "$PKG_WORK/gen/firmware-info" <<EOF
+name=$FW_NAME
+version=${FW_RELEASE:-$MOD_VER}
+build=$MOD_VER
+maker=$FW_MAKER
+url=$FW_URL
+tag=branding/atpc-tag.bin
+EOF
+pkg_stage "$PKG_WORK/gen/firmware-info" "etc/firmware-info"
+pkg_say "anvil-core: firmware is $FW_NAME ${FW_RELEASE:-$MOD_VER}"
+
 # shellcheck disable=SC2086
 pkg_ship $_top
 
