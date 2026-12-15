@@ -15,6 +15,11 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   every boot. The key is kept in `anvil-data` (surviving both an OTA upgrade
   and a USB reflash), so `ssh`/`plink`/Mainsail tooling stops greeting you with
   a "host key changed" warning after every power cycle. `anvil-core` only.
+- **Chamber light turns off 10 min after a print.** The light stays on through
+  the whole job (the camera and timelapse need it), then goes dark ten minutes
+  after the job finishes or is cancelled, so it isn't left burning for hours.
+  Boot-on and the home-screen light switch are unchanged — tap it back on any
+  time and it stays on until the next job ends. `anvil-klipper-config` only.
 
 ## [1.1.1] - 2026-12-15
 
