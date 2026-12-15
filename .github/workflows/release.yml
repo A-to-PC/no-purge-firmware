@@ -293,10 +293,6 @@ jobs:
           files: |
             dist/*.tgz
             dist/reforge-apk-feed.tar.gz
-          # Every build so far is a pre-release: this replaces the stock UI on
-          # a machine whose only recovery path is a USB stick with the stock
-          # package on it. That is worth saying with the flag, not just in
-          # prose people scroll past.
-          prerelease: true
+          prerelease: false
           name: ${{ github.ref_name }}
           body_path: RELEASE_NOTES.md
