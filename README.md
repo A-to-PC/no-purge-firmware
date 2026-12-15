@@ -9,12 +9,11 @@ does the work.
 
 Packages are published on the
 [Releases page](https://github.com/A-to-PC/no-purge-firmware/releases) —
-two files per release, one per model, marked *pre-release* while the mod is
-young.
+two files per release, one per model.
 
-> **Unofficial and unaffiliated with FlashForge.** It voids your warranty and
-> you are responsible for your machine. See [Status](#status) for what has
-> actually been tried on hardware before you flash anything.
+> **Unofficial and unaffiliated with FlashForge.** You are responsible for
+> your machine. See [Status](#status) for what has actually been tried on
+> hardware before you flash anything.
 
 ---
 
