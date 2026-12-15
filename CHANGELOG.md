@@ -11,6 +11,22 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`
 → "Feed-only fixes and the every-fifth release").
 
+- **Every park ends 3 mm back, no exceptions** (r8, stamp `20261215f`). One
+  setting, `park_retract` (3) in `ff-filament.cfg`, now sets how far back the
+  filament is left at every stop, matching the slicer's 3 mm toolchange
+  park, so whenever a head next prints the slicer's give-back lands it
+  exactly at the tip. Without the tower that matters at every stop: miss one
+  and that head starts its first line a little short or a little blobby.
+  Changed: the start prime and the Purge button pulled back 5 (now 3);
+  **pause** pulled back nothing, and Resume gave nothing back (now 3 out and
+  the same 3 back, which also covers a filament change during a pause);
+  a **cancel** left it 1 mm back, because the slicer's end G-code never runs
+  (now 3; a finished print still gets the slicer's 2 plus 1 from END_PRINT);
+  the **pressure-advance calibration** left the melt at the nozzle (now 3).
+  Loads were already 3 from r7. END_PRINT no longer tries to move filament
+  on a cold head, which used to stop a cancel-after-a-long-pause before it
+  docked. The slicer's start G-code has to push back 3, not 5 (`G1 E5` →
+  `G1 E3`) to match.
 - **Filament load ends 3 mm back, not 5** (r7). Both loads, idle and paused
   mid-print, pulled the filament back 5 mm, but the slicer only pushes 3 mm
   back when that head next prints (its toolchange park). The 2 mm gap starved

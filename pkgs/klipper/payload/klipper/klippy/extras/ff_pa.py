@@ -542,6 +542,7 @@ class FFPA:
         for x, e, feed in self.segments:
             self._run('G1 F%d' % feed)
             self._run('G1 X%.3f E%.5f' % (x, e))
+        self.extruded = True
         # >>> NO _wait_moves() HERE. <<<
 
         unflushed = None
@@ -709,6 +710,25 @@ class FFPA:
                       % (snapshot['name'], snapshot['pa'], snapshot['smooth']))
         except self.printer.command_error:
             pass
+        # 4b. End like every other park: the head is left park_retract back
+        #     (ff-filament.cfg's _FF_FILAMENT), so the slicer's toolchange
+        #     give-back lands it at the tip when it next prints. The sweep
+        #     leaves the melt right at the nozzle. Only after a line was
+        #     actually drawn, and only while the hotend can still extrude.
+        if getattr(self, 'extruded', False) and not self.dry_run:
+            self.extruded = False
+            try:
+                ff = self.printer.lookup_object('gcode_macro _FF_FILAMENT',
+                                                None)
+                park = float(ff.variables.get('park_retract', 0.)) if ff else 0.
+                ext = self.printer.lookup_object(snapshot['name'])
+                hot = ext.get_status(self.reactor.monotonic()).get(
+                    'can_extrude', False)
+                if park > 0. and hot:
+                    self._run('M83')
+                    self._run('G1 E-%.3f F1800' % park)
+            except self.printer.command_error:
+                pass
         try:
             self._run('RESTORE_GCODE_STATE NAME=_ff_pa')
         except self.printer.command_error:
