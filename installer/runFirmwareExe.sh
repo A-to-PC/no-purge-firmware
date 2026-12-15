@@ -52,6 +52,11 @@ MOD_PW_AUTO=0
 # printer: it is applied to /usr/prog/etc/shadow on the machine, below.
 MOD_ROOT_PW_HASH=''
 
+# Rewritten by bin/pack.sh: how many entries tar lists when it unpacks
+# anvil.tar.xz, which is what the panel's progress bar counts against. 0 in the
+# checkout, and 0 means no bar: start.img stays up for the whole install.
+MOD_ENTRIES=0
+
 # ---------------------------------------------------------------- the gates --
 # These print to the console rather than to the log: they run before there is
 # an install to have a log about, and a refusal the owner cannot see is a
@@ -241,6 +246,18 @@ install_component() {
     return 0
 }
 
+# ------------------------------------------------------------ progress bar --
+# The panel during the one long step, unpacking the payload. There is no Python
+# here to draw with -- it arrives inside the payload being unpacked -- so
+# bin/pack.sh drew a frame for every 5% (progress/000.img.gz .. 100.img.gz) and
+# this puts up the one for the percentage it is given. A missing frame or a
+# panel that refuses the write is ignored: the bar is decoration on an install
+# that must finish regardless.
+show_progress() {
+    _frame=$WORK_DIR/progress/`printf '%03d' "$1"`.img.gz
+    [ -f "$_frame" ] && zcat "$_frame" > /dev/fb0 2>/dev/null
+}
+
 # --------------------------------------------------------------- no backups --
 # Nothing is copied aside before an install. There is one recovery path and it
 # does not read from this printer: flash the stock FlashForge package for the
@@ -360,7 +377,34 @@ if [ -n "$MODTAR" ]; then
         # Try xz first (FlashForge's own factory installer uses `xz -dc`, so
         # it exists), then fall back to plain tar in case a build shipped it
         # uncompressed.
-        if xz -dc "$MODTAR" 2>/dev/null | tar -xf - -C $MODDIR; then
+        #
+        # With a count and the frames, tar -v names each entry as it lands and
+        # counting the names IS the progress. tar's status goes through a file
+        # because a pipeline's status is its last command's, and that is the
+        # counting loop. The bar stops at 95 until tar has said it succeeded.
+        _xz_ok=0
+        if [ "${MOD_ENTRIES:-0}" -gt 0 ] && [ -d "$WORK_DIR/progress" ]; then
+            _rc_file=/tmp/anvil-extract-rc
+            rm -f $_rc_file
+            show_progress 0
+            { xz -dc "$MODTAR" 2>/dev/null | tar -xvf - -C $MODDIR; echo $? > $_rc_file; } \
+                | { _n=0; _shown=0
+                    while IFS= read -r _entry; do
+                        _n=$((_n + 1))
+                        _pct=$((_n * 20 / MOD_ENTRIES * 5))
+                        [ $_pct -gt 95 ] && _pct=95
+                        if [ $_pct -ne $_shown ]; then
+                            show_progress $_pct
+                            _shown=$_pct
+                        fi
+                    done; }
+            [ "`cat $_rc_file 2>/dev/null`" = 0 ] && _xz_ok=1
+            rm -f $_rc_file
+        elif xz -dc "$MODTAR" 2>/dev/null | tar -xf - -C $MODDIR; then
+            _xz_ok=1
+        fi
+        if [ "$_xz_ok" = 1 ]; then
+            show_progress 100
             echo "extracted (xz)"
         elif tar -xf "$MODTAR" -C $MODDIR; then
             echo "extracted (plain tar)"

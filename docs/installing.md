@@ -81,10 +81,14 @@ to stock whenever you want it back.
 1. **Format a USB stick as FAT32.** Not exFAT, not NTFS.
 2. **Copy the file for your model to the root of the stick.** Not in a folder.
    Leave the name exactly as it is — the printer looks for that pattern.
-3. **Power the printer off.**
+3. **Power the printer off, and leave it off for a full 30 seconds.** Off for
+   only ten or so, it boots normally and ignores the stick. If that happens,
+   let it finish booting, then switch it off again and wait the full 30
+   seconds.
 4. **Plug the stick in and power the printer on.** It finds the package by
-   itself and starts installing. The screen tells you to wait while it works;
-   this takes a few minutes. Do not cut the power.
+   itself and starts installing. The screen says "Installing..." with a
+   progress bar that fills as it works; this takes a few minutes. Do not cut
+   the power.
 5. **Wait for the beep.** The printer sounds when the install has finished.
 6. **Reboot manually.** Turn the power switch on the right side of the
    printer, near the power cable, off and on again.

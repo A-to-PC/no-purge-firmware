@@ -55,6 +55,13 @@ EXTRUDER_COUNT = 4
 # files, so this is a wide margin rather than a guess.
 HEAD_BYTES = 256 * 1024
 TAIL_BYTES = 256 * 1024
+# The most one streaming scan for the prime tower reads. The scans run inside
+# klippy's reactor, which cannot answer the MCU's clock while they do; the MCU
+# clock is a 32-bit counter at 600 MHz that wraps every 7.16 s, and a reactor
+# that misses a whole wrap loses count of it, so the next timed command is
+# refused with "Timer too close". 8 MiB is about 1 s on the printer. A tower
+# whose first outline lies deeper than that goes without its measured depth.
+SCAN_LIMIT_BYTES = 8 * 1024 * 1024
 
 # print_stats states that mean the job is over (as opposed to paused mid-print).
 FINISHED_STATES = ('complete', 'cancelled', 'error')
@@ -198,6 +205,14 @@ def _parse_metadata(path):
     # from the first core outline immediately preceding WIPE_TOWER_BRIM_START.
     # Rotating every emitted point back into the tower's local frame keeps the
     # calculation valid when wipe_tower_rotation_angle is non-zero.
+    #
+    # A tower the slicer switched off is not in the file at all, but Orca
+    # writes wipe_tower_x/y into the settings block regardless, so
+    # prime_tower_x is set for every single-colour print. Scanning for it then
+    # reads the whole file twice for nothing: 7 s for a 28 MB file here.
+    # Absent (an older slicer) reads as enabled, as it always has.
+    scan_for_tower = (metadata.get('prime_tower_x') is not None
+                      and resolved_float('enable_prime_tower') != 0)
     brim_marker = head.find('; WIPE_TOWER_BRIM_START')
     if brim_marker >= 0:
         type_marker = head.rfind(';TYPE:Prime tower', 0, brim_marker)
@@ -207,14 +222,18 @@ def _parse_metadata(path):
     brim_end_marker = head.find('; WIPE_TOWER_BRIM_END', brim_marker)
     brim_block = (head[brim_marker:brim_end_marker]
                   if brim_marker >= 0 and brim_end_marker >= 0 else None)
-    if block is None and metadata.get('prime_tower_x') is not None:
+    if block is None and scan_for_tower:
         # A large first object can push the first tower outline beyond the
         # bounded head buffer. Stream until the first brim instead of loading
         # the whole file; each new TYPE marker replaces the candidate block.
         try:
             candidate = None
+            scanned = 0
             with open(path, 'rb') as fh:
                 for raw_line in fh:
+                    scanned += len(raw_line)
+                    if scanned > SCAN_LIMIT_BYTES:
+                        break
                     line = raw_line.decode('utf-8', 'replace')
                     if ';TYPE:Prime tower' in line:
                         candidate = [line]
@@ -226,14 +245,18 @@ def _parse_metadata(path):
         except Exception:
             logging.exception(
                 "ff_print: cannot scan prime-tower outline in '%s'", path)
-    if brim_block is None and metadata.get('prime_tower_x') is not None:
+    if brim_block is None and scan_for_tower:
         # The automatic-brim sentinel is resolved only in the generated
         # moves. If those moves lie beyond the bounded head buffer, collect
         # the first brim block with a small streaming scan.
         try:
             candidate = None
+            scanned = 0
             with open(path, 'rb') as fh:
                 for raw_line in fh:
+                    scanned += len(raw_line)
+                    if scanned > SCAN_LIMIT_BYTES:
+                        break
                     line = raw_line.decode('utf-8', 'replace')
                     if '; WIPE_TOWER_BRIM_START' in line:
                         candidate = [line]

@@ -61,9 +61,9 @@ A checked box happened on that machine; an empty one has not, yet.
   see the feature-specific validation notes in the [feature list](docs/features.md)
 - [x] **Updates over the network** — the printer checks the signed feed twice
   a day and installs only when you say so (Settings → Updates, or
-  `UPDATE_FIRMWARE`). Still planned: the bell on the touchscreen tells you
-  when an update is waiting, one tap to install; for now, open
-  Settings → Updates and check — see [Updating](docs/upgrading.md)
+  `UPDATE_FIRMWARE`). The bell on the touchscreen tells you when an update
+  is waiting, one tap opens the install, and a progress bar shows it working
+  — see [Updating](docs/upgrading.md)
 - [x] **Going back to stock** — tested with the matching stock packages; the
   stock package restores everything it carries. Moonraker is not in it, so
   the mod's build stays and keeps working — see [Support](docs/support.md)

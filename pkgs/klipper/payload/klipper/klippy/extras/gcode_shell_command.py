@@ -7,8 +7,9 @@
 #
 # RUN_SHELL_COMMAND CMD=<name> [PARAMS=...] appends PARAMS (whitespace-split)
 # and runs it. The reactor is not blocked: the command runs in a thread and
-# its output is fed back through the reactor, so a long `apk upgrade` does
-# not starve the MCU watchdog.
+# its output is fed back through the reactor a line at a time as it is
+# written, so a long `apk upgrade` neither starves the MCU watchdog nor goes
+# silent until it ends.
 #
 # No shell is involved anywhere: the command line is an argv, so printer.cfg
 # content can never smuggle `;` or backticks into a root shell. What a command
@@ -54,13 +55,16 @@ class ShellCommand:
             return
         timer = threading.Timer(self.timeout, proc.kill)
         timer.start()
+        # Line by line as the command writes them, not all at the end: an
+        # update install reports each package as it goes, and the touchscreen
+        # draws its progress bar from those lines.
         try:
-            out = proc.communicate()[0]
+            for raw in iter(proc.stdout.readline, b''):
+                if self.verbose:
+                    self._respond(raw.decode(errors='replace').rstrip('\r\n'))
+            proc.wait()
         finally:
             timer.cancel()
-        if self.verbose and out:
-            for line in out.decode(errors='replace').splitlines():
-                self._respond(line)
         if proc.returncode:
             self._respond("%s: exited %d" % (self.name, proc.returncode))
 

@@ -79,6 +79,16 @@ if [ -d "$PAYLOAD_DIR" ]; then
     ls -lh work/stage/anvil.tar.xz | awk '{print "    "$5}'
 fi
 
+# What the installer's progress bar counts against: the entries tar will list
+# as it unpacks this exact archive. Read back from the archive rather than
+# counted in $PAYLOAD_DIR, so the two cannot disagree. 0 (no payload) means no
+# bar, which is the installer's own default.
+MOD_ENTRIES=0
+if [ -f work/stage/anvil.tar.xz ]; then
+    MOD_ENTRIES=$(xz -dc work/stage/anvil.tar.xz | tar -tf - | wc -l)
+    echo ">> payload entries for the install progress bar: $MOD_ENTRIES"
+fi
+
 # OUR installer, not FlashForge's. app_startup.sh runs whatever it finds under
 # this name, so owning the name is all it takes to own the install -- see the
 # header of installer/runFirmwareExe.sh for the contract and the exit codes.
@@ -101,13 +111,14 @@ sed -e "s/^MACHINE=.*/MACHINE=$OUT_MACHINE/" \
     -e "s/^PID=.*/PID=$OUT_PID/" \
     -e "s/^MOD_PW_AUTO=.*/MOD_PW_AUTO=$PW_AUTO/" \
     -e "s|^MOD_ROOT_PW_HASH=.*|MOD_ROOT_PW_HASH='$_pw_esc'|" \
+    -e "s/^MOD_ENTRIES=.*/MOD_ENTRIES=$MOD_ENTRIES/" \
     installer/runFirmwareExe.sh > work/stage/runFirmwareExe.sh
 chmod +x work/stage/runFirmwareExe.sh
 # The substitutions are not optional: a package whose gate still says
 # Creator5Pro because a sed missed would install on the wrong machine, and one
 # whose password line did not take would ship an unreachable printer.
 for _want in "MACHINE=$OUT_MACHINE" "PID=$OUT_PID" "MOD_PW_AUTO=$PW_AUTO" \
-             "MOD_ROOT_PW_HASH='${ROOT_PW_HASH:-}'"; do
+             "MOD_ROOT_PW_HASH='${ROOT_PW_HASH:-}'" "MOD_ENTRIES=$MOD_ENTRIES"; do
     grep -qxF "$_want" work/stage/runFirmwareExe.sh || {
         echo "runFirmwareExe.sh has no '${_want%%=*}=' line as expected -- the sed above missed" >&2
         exit 1; }
@@ -148,6 +159,26 @@ fi
 # (the file must already exist -- ffscreen.py refuses to write a device/path
 # that isn't there yet -- so `touch installer/start.img` first if recreating.)
 cp -f installer/start.img work/stage/start.img
+# The progress bar's frames, one per 5%, the start.img screen with the bar
+# drawn in. Rendered here rather than committed: 21 raw frames are 31MB, and
+# gzipped because the outer package is encrypted, not compressed, so they would
+# otherwise ride at full size. ffscreen.py swallows every failure by design, so
+# each frame's size is checked -- a short one is a bar that draws garbage.
+mkdir -p work/stage/progress
+_frame_bytes=$((480 * 800 * 4))
+for _p in $(seq 0 5 100); do
+    _f=work/stage/progress/$(printf '%03d' "$_p").img
+    : > "$_f"
+    python3 pkgs/anvil-core/payload/bin/ffscreen.py --fb "$_f" --size 480x800@32 \
+        --title "Reforge" --status "Installing..." --note "DO NOT POWER OFF" \
+        --progress "$(awk -v p="$_p" 'BEGIN{print p / 100}')"
+    if [ "$(wc -c < "$_f")" -ne "$_frame_bytes" ]; then
+        echo "progress frame $_p% rendered $(wc -c < "$_f") bytes, expected $_frame_bytes" >&2
+        exit 1
+    fi
+    gzip -9n "$_f"
+done
+echo ">> install progress frames: $(ls work/stage/progress | wc -l) ($(du -sh work/stage/progress | cut -f1))"
 # The other frame the installer can put on the panel: the firmware-too-old
 # refusal. It ships beside start.img because the refusal happens on the
 # machine, before anything is installed, and a panel that stays on the boot

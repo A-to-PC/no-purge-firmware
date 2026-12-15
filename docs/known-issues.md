@@ -2,18 +2,13 @@
 
 ## A waiting update is not announced on the touchscreen
 
-**Status: planned.**
+**Status: fixed in 1.2.0.**
 
-The printer checks for updates twice a day, but the result only reaches the
-console and the Settings → Updates screen. Nothing appears on the
-touchscreen's notification bell, so an update can sit unnoticed.
-
-The plan: when an update is waiting, the bell shows a count; tapping the
-notification offers Update, which installs it the same way `UPDATE_FIRMWARE`
-does (never mid-print).
-
-Until then, open **Settings → Updates**, or run `CHECK_FIRMWARE_UPDATES` from
-the macro list or Mainsail's console. See [Updating](upgrading.md).
+The printer checked for updates twice a day, but the result only reached the
+console and the Settings → Updates screen, so an update could sit unnoticed.
+Since 1.2.0 a waiting update puts a notification on the touchscreen's bell;
+tapping it opens the install, which runs the same way `UPDATE_FIRMWARE` does
+(never mid-print). See [Updating](upgrading.md).
 
 ## OrcaSlicer sends a 3MF file instead of G-code
 
@@ -150,22 +145,16 @@ it and are unaffected.
 
 ## Input shaper Calibrate X/Y/All buttons do nothing
 
-**Status: open, cause located.** The Input Shaper screen is one shared object
-built once per boot of the screen app. Opened first from Settings →
-Accelerometer it is built without its printer connection: the buttons
-silently do nothing and the screen says "Not yet calibrated" despite values
-in `[input_shaper]`. Opened first from Advanced → Input Shaping it works —
-and then both entries work until the next restart. Klipper's side
-(`SHAPER_CALIBRATE`, the lis2dw, the prep macro) is verified working. Fix:
-the screen connects itself whichever menu opens it.
+**Status: fixed in 1.1.2, validated on hardware (15/12/2026).** Opened from
+Settings → Accelerometer, the Input Shaper screen used to be built without
+its printer connection, so the buttons silently did nothing. Both menu entries
+now open it the same way: Calibrate X / Y / All start the resonance run, and
+Save writes the new shaper into `printer.cfg` and restarts Klipper.
 
-Until then, run resonance calibration from the browser instead: open
-Mainsail (the printer's address, port 81) and run the `SHAPER_CALIBRATE`
-macro from the console or the macro buttons. The same goes for the
-stepper-level resonance damping, which has no touchscreen flow at all:
-run `STEPPER_RESONANCE_FACTORY_CALIBRATE`, then `SAVE_CONFIG` when it
-finishes. Both were validated this way on a real machine (14/12/2026);
-the touchscreen is the only thing missing, not the calibration.
+The stepper-level resonance damping still has no touchscreen flow: run
+`STEPPER_RESONANCE_FACTORY_CALIBRATE` from Mainsail's console (the printer's
+address, port 81), then `SAVE_CONFIG` when it finishes. Validated this way on
+a real machine (14/12/2026).
 
 ## Door and top-cover switches do nothing (stock paused the print)
 

@@ -11,13 +11,36 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`
 → "Feed-only fixes and the every-fifth release").
 
-- **`CLEAN=0` works again** (r9, stamp `20261215f`, klipper-config only).
-  A file whose start gcode says `START_PRINT ... CLEAN=0` skips the prime and
-  wipe for that print only; otherwise the Prime setting decides, as before.
-  v1.0.0 had dropped it while the docs and tests still promised it. The
-  qa-static lane is clean again (468 passed, 0 failed); the one other failure
-  was a test still expecting the old feed address.
-- **Every park ends 3 mm back, no exceptions** (r8, stamp `20261215f`). One
+Nothing yet.
+
+## [1.2.0] - 2026-12-16
+
+The touchscreen now says when an update is waiting, both kinds of install
+show a progress bar, and starting a big print no longer shuts the printer
+down. Also folded in: the four feed-only fixes since 1.1.2, already live on
+the OTA feed.
+
+### Added
+
+- **The touchscreen tells you when an update is waiting.** When the update
+  check finds something (the twice-daily one, or **Check for Updates**), a
+  notification lands on the bell: "2 updates are waiting. Tap to install."
+  Tapping it opens Settings → Updates with the install question already up;
+  nothing installs until you say yes. An update found while the screen was
+  still starting up is picked up too, and Settings → Updates shows the
+  waiting count without anyone pressing Check.
+- **A progress bar for updates over the network.** While **Install Update**
+  runs, a bar under the row fills one step per package, and the line under it
+  names the package: "Installing 3 of 6: anvil-klipper".
+- **A progress bar for USB installs.** While the stick installs, the screen
+  shows "Installing..." and "DO NOT POWER OFF" with a bar that fills as the
+  new firmware's files are unpacked. Before, one still picture stayed up for
+  the whole install. The bar is drawn when the package is built, so the
+  printer only copies pictures to the screen and the install takes no longer.
+
+### Changed
+
+- **Every park ends 3 mm back, no exceptions.** One
   setting, `park_retract` (3) in `ff-filament.cfg`, now sets how far back the
   filament is left at every stop, matching the slicer's 3 mm toolchange
   park, so whenever a head next prints the slicer's give-back lands it
@@ -29,27 +52,41 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   a **cancel** left it 1 mm back, because the slicer's end G-code never runs
   (now 3; a finished print still gets the slicer's 2 plus 1 from END_PRINT);
   the **pressure-advance calibration** left the melt at the nozzle (now 3).
-  Loads were already 3 from r7. END_PRINT no longer tries to move filament
-  on a cold head, which used to stop a cancel-after-a-long-pause before it
-  docked. The slicer's start G-code has to push back 3, not 5 (`G1 E5` →
-  `G1 E3`) to match.
-- **Filament load ends 3 mm back, not 5** (r7). Both loads, idle and paused
+  Loads end 3 mm back too (see Fixed). END_PRINT no longer tries to move
+  filament on a cold head, which used to stop a cancel-after-a-long-pause
+  before it docked. The slicer's start G-code has to push back 3, not 5
+  (`G1 E5` → `G1 E3`) to match.
+- **"Initial purge" is now "Prime".** A four-head printer never needs a
+  colour purge; the start-of-print step only primes each nozzle and wipes it
+  so the first line flows. The touchscreen rows now read **Prime** and
+  **Prime length (mm)**, and the macro description and console replies say
+  "prime". Wording only: the `SET_INITIAL_PURGE` command and its saved
+  variables keep their names, so saved settings and any app or slicer that
+  sends it carry on unchanged. This release's touchscreen build also changes
+  the out-of-range warning, which still said "Purge length" on the feed.
+
+### Fixed
+
+- **Starting a big print no longer shuts the printer down.** A large file
+  sliced without a prime tower could stop the printer with "MCU 'mcu'
+  shutdown: Timer too close" right as the print began. We saw it three times
+  using Upload and Print from Kobra Slicer with a 28 MB single-colour file.
+  The cause was the print-start check, which read the whole file looking for
+  a prime tower the slicer had switched off. On the printer that took over 7
+  seconds, long enough for Klipper to lose count of the board's clock. It now
+  skips the search when the tower is off, and never reads more than 8 MB when
+  it is on. The same file now takes 0.2 s instead of 7.4 s, and the settings
+  read from it are unchanged. `anvil-klipper` only.
+- **`CLEAN=0` works again.** A file whose start gcode says
+  `START_PRINT ... CLEAN=0` skips the prime and wipe for that print only;
+  otherwise the Prime setting decides, as before. v1.0.0 had dropped it while
+  the docs and tests still promised it. klipper-config only.
+- **Filament load ends 3 mm back, not 5.** Both loads, idle and paused
   mid-print, pulled the filament back 5 mm, but the slicer only pushes 3 mm
   back when that head next prints (its toolchange park). The 2 mm gap starved
   the first bead after every filament change for a split second. The load
   retract (`variable_print_retract`) is now 3, matching the slicer's park and
   the end-of-print retract. klipper-config only.
-- **"Initial purge" is now "Prime"** (r6, stamp `20261215e`). A four-head
-  printer never needs a colour purge; the start-of-print step only primes each
-  nozzle and wipes it so the first line flows. The touchscreen rows now read
-  **Prime** and **Prime length (mm)**, and the macro description and console
-  replies say "prime". Wording only: the `SET_INITIAL_PURGE` command and its
-  saved variables keep their names, so saved settings and any app or slicer
-  that sends it carry on unchanged. The touchscreen's out-of-range warning
-  still says "Purge length" until the next HelixScreen binary build. This push
-  re-stamps anvil-core, klipper, moonraker and timelapse along with
-  helixscreen and klipper-config, because the touchscreen package's revision
-  follows the release stamp; nothing in those four changed.
 
 ## [1.1.2] - 2026-12-15
 

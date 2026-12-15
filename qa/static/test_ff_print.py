@@ -55,6 +55,67 @@ G1 Y193.394
     assert metadata["prime_tower_outer_max_y"] == pytest.approx(224.878)
 
 
+_TOWER_BLOCK = """;TYPE:Prime tower
+G1 X9.645 Y195.626
+G1 X37.645
+G1 Y222.646
+G1 X9.645
+G1 Y195.626
+; WIPE_TOWER_BRIM_START
+G1 X7.413 Y193.394
+G1 X39.877
+G1 Y224.878
+G1 X7.413
+G1 Y193.394
+; WIPE_TOWER_BRIM_END
+"""
+
+
+def _tower_file(path, filler_bytes, enabled):
+    """A file whose tower outline sits past filler_bytes of moves, so only a
+    streaming scan can reach it, with Orca's settings block at the end."""
+    filler = "G1 X100 Y100 E0.1\n"
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("T0\n")
+        fh.write(filler * (filler_bytes // len(filler) + 1))
+        fh.write(_TOWER_BLOCK)
+        fh.write("; enable_prime_tower = %d\n" % enabled)
+        fh.write("; wipe_tower_x = 16.4744\n; wipe_tower_y = 221.74\n"
+                 "; prime_tower_width = 28\n; prime_tower_brim_width = 2\n")
+
+
+def test_switched_off_tower_is_not_scanned_for(tmp_path):
+    module = _load_module()
+    gcode = tmp_path / "single-colour.gcode"
+    _tower_file(gcode, module.HEAD_BYTES * 2, enabled=0)
+
+    metadata = module._parse_metadata(str(gcode))
+
+    assert metadata["prime_tower_x"] == pytest.approx(16.4744)
+    assert "prime_tower_depth" not in metadata
+
+
+def test_switched_on_tower_past_the_head_is_still_found(tmp_path):
+    module = _load_module()
+    gcode = tmp_path / "multi-colour.gcode"
+    _tower_file(gcode, module.HEAD_BYTES * 2, enabled=1)
+
+    metadata = module._parse_metadata(str(gcode))
+
+    assert metadata["prime_tower_depth"] == pytest.approx(27.02)
+
+
+def test_tower_scan_stops_at_the_limit(tmp_path):
+    module = _load_module()
+    gcode = tmp_path / "deep-tower.gcode"
+    _tower_file(gcode, module.SCAN_LIMIT_BYTES + 1024, enabled=1)
+
+    metadata = module._parse_metadata(str(gcode))
+
+    assert metadata["prime_tower_x"] == pytest.approx(16.4744)
+    assert "prime_tower_depth" not in metadata
+
+
 def _make_3mf(path, plate_gcode="M140 S60\nM104 S210\nT0\n;HEIGHT:0.2\nG1 X1\n",
               extra_plates=None, include_gcode=True):
     """Build a minimal OrcaSlicer-style .3mf (a ZIP with the plate g-code
