@@ -177,16 +177,24 @@ one bullet to the **`## [Unreleased] — feed-only`** section at the top of
 `CHANGELOG.md`. No version bump, no tag, no `.tgz`. A printer keeps reporting
 its last released `MOD_NAME`; apk tracks the newer package underneath.
 
-The cost of feed-only is drift: a fresh USB install from the last release is
-behind the feed by exactly the fixes published since. To cap that, **the
-`[Unreleased]` section is the counter — when it reaches five bullets, cut a
-full `.tgz` release** (`make release` / `build-reforge.sh`), fold those five
-bullets into the new versioned changelog entry, publish the `.tgz` and the feed
-together, and clear the `[Unreleased]` section back to empty. Five is a ceiling,
-not a quota: a fix that matters to a USB installer or to recovery (the screen
-package, Moonraker, Mainsail, anything a fresh install must have) can trigger a
-release earlier. The rule only guarantees a USB install is never more than five
-feed fixes stale.
+The cost of feed-only is a stale USB baseline, and the one who pays it is a
+*new* owner. An existing printer sips each fix as it lands. But someone who
+flashes a year-old `.tgz` and powers on has to pull every feed fix published
+since, all at once, before the machine is current — a big first-run download,
+and if any single incremental in that pile is bad they are stuck before they
+have printed a thing. (`UPDATE_FIRMWARE` does apply the whole backlog in one
+`apk upgrade` + one power cycle, so it is not N restarts — but one shot of a
+year's changes is a large, riskier download, and a bad package hurts more in a
+long chain than a short one.)
+
+So **the `[Unreleased]` section is the counter — when it reaches five bullets,
+cut a full `.tgz` release** (`make release` / `build-reforge.sh`), fold those
+five bullets into the new versioned changelog entry, publish the `.tgz` and the
+feed together, and clear the `[Unreleased]` section back to empty. That keeps a
+fresh USB install never more than five feed fixes from current, so a newcomer's
+first update is always small and safe. Five is a ceiling, not a quota: a fix a
+fresh install or recovery genuinely needs (the screen package, Moonraker,
+Mainsail, anything the USB baseline must carry) can trigger a release earlier.
 
 ## One kind of flag
 
