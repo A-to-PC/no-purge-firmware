@@ -96,6 +96,10 @@ nothing". Yours is in Settings → About.
 Download the stock FlashForge package for your model before you begin. It is
 the undo button: flashing it back puts the printer as it was.
 
+Every change is written down in [CHANGELOG.md](CHANGELOG.md) — both the
+packaged releases and the smaller fixes that reach installed printers over the
+air between them.
+
 ---
 
 ## Start here
