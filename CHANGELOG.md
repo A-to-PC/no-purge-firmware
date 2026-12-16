@@ -1,6 +1,6 @@
 # Changelog
 
-All notable No Purge Firmware changes are recorded here. The project is in beta: a
+All notable Strata Firmware (formerly No Purge Firmware) changes are recorded here. The project is in beta: a
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
@@ -11,52 +11,34 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`
 → "Feed-only fixes and the every-fifth release").
 
-- **Klipper runs at real-time priority again, as it does on stock** (r3,
-  stamp `20261216a`, anvil-core only). Stock firmware puts Klipper's main
-  thread at real-time priority so nothing else on the printer can hold it up.
-  The helper that does it looks for Klipper where stock keeps it, not where
-  this firmware runs it, so it never found it and Klipper ran at normal
-  priority. Klipper's start script now raises its own priority, the same
-  thread and the same level as stock.
-- **About is now two entries: About HelixScreen and About Firmware.**
-  Settings → Help & About keeps HelixScreen's own About screen unchanged and
-  adds **About Firmware**, which shows this firmware's name, version, build,
-  maker and website. Needs the matching HelixScreen build; an older one
-  ignores the new firmware file and shows the single About entry as before.
-  *(Tested on HelixScreen's desktop build; not yet tried on the printer.)*
-- **Opening the lid or the front door pauses a heated print** (Creator 5 Pro).
-  While the chamber heater is on during a print, opening either one pauses the
-  print and the touchscreen says so: "The lid was opened while the chamber is
-  heated, so the print was paused. Close it, then press Resume." Nothing
-  resumes on its own. An unheated print, or the plain Creator 5, carries on
-  as before. Stock firmware had this; it is back. To turn it off, add
-  `[gcode_macro _FF_DOOR_CFG]` with `variable_door_pause: 0` at the end of
-  `printer.cfg`. *(Tested in the config tests; not yet tried on the printer.)*
-- **HelixScreen's AFC settings read this firmware's own AFC file.** HelixScreen
-  looked for AFC's settings in the files AFC's own installer writes, which this
-  firmware does not use, so every setting on its AFC screen sat at "Loading
-  configuration...". It now finds
-  whichever file holds the `[AFC]` section. A setting this firmware does not
-  configure says "Configuration not available" instead of waiting forever.
-  A change saved there is replaced by the next firmware update. Needs the
-  matching HelixScreen build. *(Tested in HelixScreen's unit tests; not yet
-  tried on the printer.)*
-- **A damaged USB package no longer costs you the firmware you have.** The USB
-  installer removed the old install before unpacking the new one, so a file
-  that was cut short or damaged left the printer with half a firmware, and the
-  log still said "installed". It now unpacks beside the old install and swaps
-  it in only once the unpack has worked. If it fails, the printer keeps what
-  it had, the screen says NOT INSTALLED, a note on the stick says what to do,
-  and the printer boots as before. USB installs only; an update over the
-  network is unchanged. *(Tested in the printer replica; not yet tried on the
-  printer.)*
+Nothing yet.
+
+## [1.3.0] - 2026-12-16
+
+No Purge Firmware is now **Strata Firmware**. The printer can report to an
+Obico server for remote viewing and spaghetti detection, About splits into
+HelixScreen and Firmware, a heated print pauses when the lid or door opens,
+and a damaged USB package no longer costs you the firmware you have. Also
+folded in: the feed-only fix since 1.2.0, already live on the OTA feed.
+
+### Changed
+
+- **No Purge Firmware is now Strata Firmware.** The new name is on the
+  startup screen, the USB install screens, Help & About → About Firmware, and
+  the package file names (`Creator5Pro-strata-A-to-PC-...tgz`). The project
+  moves to github.com/A-to-PC/strata-firmware; the old address forwards there.
+  Nothing else changes, and an update installs over the old name as usual.
+  *(Seen on the printer: install screen, startup screen and About Firmware.)*
 - **The camera in Mainsail is the smooth live stream.** The firmware's camera
   was set up to refresh by taking snapshots 15 times a second, which looks
   choppier than the camera's own stream. It now plays the live stream. A
   printer that also kept a second camera entry from an older install showed
   the same camera twice; that entry is removed by hand (Mainsail → Settings →
-  Webcams) or left alone, as you like. *(Tested in the config tests; not yet
-  tried on the printer.)*
+  Webcams) or left alone, as you like. *(The printer serves the live stream;
+  not yet watched in Mainsail.)*
+
+### Added
+
 - **Obico runs on the printer.** The Obico agent now ships with the firmware,
   so the printer can report to your own Obico server (or obico.io): remote
   viewing, notifications and failure detection. Nothing extra to install. To
@@ -66,12 +48,54 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   it is linked, the agent does not run. The camera goes to Obico as snapshots.
   Crash reports to obico.io are switched off. From Mainsail or the console,
   `OBICO_LINK SERVER=<address> CODE=<6 digits>` does the same as the screen.
-  Needs the matching HelixScreen build for the touchscreen screen. *(Tested in
-  the printer replica against a stand-in server; not yet tried on the printer
-  or with a real Obico server.)*
-- **The startup screen now reads STRATA FIRMWARE.** The screen shown while
-  the printer starts, before the touchscreen appears, carries the new name.
-  *(Tested in the printer replica; not yet seen on the printer.)*
+  Needs the matching HelixScreen build for the touchscreen screen. On the
+  Obico server's Manual Linking page, click **6-digit verification code** to
+  get the code (the box asking for a One-time Passcode is not this one).
+  The printer only needs to reach the server, not the other way round, so a
+  server on another subnet or in a DMZ works. The link survives a USB update.
+  The agent uses about 28 MB of memory and under 2% of one core. *(Linked and
+  online with a real self-hosted Obico server.)*
+- **About is now two entries: About HelixScreen and About Firmware.**
+  Settings → Help & About keeps HelixScreen's own About screen unchanged and
+  adds **About Firmware**, which shows this firmware's name, version, build,
+  maker and website. Needs the matching HelixScreen build; an older one
+  ignores the new firmware file and shows the single About entry as before.
+  *(Seen on the printer.)*
+- **Opening the lid or the front door pauses a heated print** (Creator 5 Pro).
+  While the chamber heater is on during a print, opening either one pauses the
+  print and the touchscreen says so: "The lid was opened while the chamber is
+  heated, so the print was paused. Close it, then press Resume." Nothing
+  resumes on its own. An unheated print, or the plain Creator 5, carries on
+  as before. Stock firmware had this; it is back. To turn it off, add
+  `[gcode_macro _FF_DOOR_CFG]` with `variable_door_pause: 0` at the end of
+  `printer.cfg`. *(Tested in the config tests; not yet tried on the printer.)*
+
+### Fixed
+
+- **Klipper runs at real-time priority again, as it does on stock**. Stock firmware puts Klipper's main
+  thread at real-time priority so nothing else on the printer can hold it up.
+  The helper that does it looks for Klipper where stock keeps it, not where
+  this firmware runs it, so it never found it and Klipper ran at normal
+  priority. Klipper's start script now raises its own priority, the same
+  thread and the same level as stock. *(Seen on the printer.)*
+- **HelixScreen's AFC settings read this firmware's own AFC file.** HelixScreen
+  looked for AFC's settings in the files AFC's own installer writes, which this
+  firmware does not use, so every setting on its AFC screen sat at "Loading
+  configuration...". It now finds
+  whichever file holds the `[AFC]` section. A setting this firmware does not
+  configure says "Configuration not available" instead of waiting forever.
+  A change saved there is replaced by the next firmware update. Needs the
+  matching HelixScreen build. *(Seen on the printer: HelixScreen's log shows
+  it finding and reading the settings.)*
+- **A damaged USB package no longer costs you the firmware you have.** The USB
+  installer removed the old install before unpacking the new one, so a file
+  that was cut short or damaged left the printer with half a firmware, and the
+  log still said "installed". It now unpacks beside the old install and swaps
+  it in only once the unpack has worked. If it fails, the printer keeps what
+  it had, the screen says NOT INSTALLED, a note on the stick says what to do,
+  and the printer boots as before. USB installs only; an update over the
+  network is unchanged. *(Tested in the printer replica; not yet tried on the
+  printer.)*
 
 ## [1.2.0] - 2026-12-16
 
