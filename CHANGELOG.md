@@ -50,6 +50,13 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   and the printer boots as before. USB installs only; an update over the
   network is unchanged. *(Tested in the printer replica; not yet tried on the
   printer.)*
+- **The camera in Mainsail is the smooth live stream.** The firmware's camera
+  was set up to refresh by taking snapshots 15 times a second, which looks
+  choppier than the camera's own stream. It now plays the live stream. A
+  printer that also kept a second camera entry from an older install showed
+  the same camera twice; that entry is removed by hand (Mainsail → Settings →
+  Webcams) or left alone, as you like. *(Tested in the config tests; not yet
+  tried on the printer.)*
 
 ## [1.2.0] - 2026-12-16
 
