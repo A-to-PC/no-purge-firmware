@@ -23,7 +23,7 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   adds **About Firmware**, which shows this firmware's name, version, build,
   maker and website. Needs the matching HelixScreen build; an older one
   ignores the new firmware file and shows the single About entry as before.
-  *(Coded, not yet built or tested.)*
+  *(Tested on HelixScreen's desktop build; not yet tried on the printer.)*
 - **Opening the lid or the front door pauses a heated print** (Creator 5 Pro).
   While the chamber heater is on during a print, opening either one pauses the
   print and the touchscreen says so: "The lid was opened while the chamber is
