@@ -20,6 +20,7 @@ Obico server for remote viewing and spaghetti detection, About splits into
 HelixScreen and Firmware, a heated print pauses when the lid or door opens,
 and a damaged USB package no longer costs you the firmware you have. Also
 folded in: the feed-only fix since 1.2.0, already live on the OTA feed.
+**1.3.0 is a USB install**; it is not offered as a network update.
 
 ### Changed
 
