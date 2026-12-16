@@ -1,4 +1,4 @@
-# No Purge Firmware
+# Strata Firmware
 
 Custom firmware for the FlashForge **Creator 5** and **Creator 5 Pro**, by A to PC.
 
@@ -8,7 +8,7 @@ opening the case, no ssh needed to get started — the printer's own updater
 does the work.
 
 Packages are published on the
-[Releases page](https://github.com/A-to-PC/no-purge-firmware/releases) —
+[Releases page](https://github.com/A-to-PC/strata-firmware/releases) —
 two files per release, one per model.
 
 > **Disclaimer: use at your own risk.** This firmware is unofficial. It is not
@@ -100,10 +100,10 @@ question.
 a package built for the other model — the most common reason a flash "does
 nothing". Yours is in Settings → About.
 
-| Your printer | The file on the [Releases page](https://github.com/A-to-PC/no-purge-firmware/releases) |
+| Your printer | The file on the [Releases page](https://github.com/A-to-PC/strata-firmware/releases) |
 |---|---|
-| Creator 5 | `Creator5-no-purge-A-to-PC-<version>-<date>.tgz` |
-| Creator 5 Pro | `Creator5Pro-no-purge-A-to-PC-<version>-<date>.tgz` |
+| Creator 5 | `Creator5-strata-A-to-PC-<version>-<date>.tgz` |
+| Creator 5 Pro | `Creator5Pro-strata-A-to-PC-<version>-<date>.tgz` |
 
 Download the stock FlashForge package for your model before you begin. It is
 the undo button: flashing it back puts the printer as it was.
@@ -134,6 +134,11 @@ For the complete beta inventory and validation boundaries, see the
 ---
 
 ## Credits
+
+Strata Firmware began as a fork of
+[Reforge](https://github.com/Klipper4FlashForge/firmware). Thank you to its
+creator: it was the start of all of this, and the project has since grown
+into its own.
 
 Built on the work of others: [ghzserg/FF](https://github.com/ghzserg/FF)
 publishes the stock packages and factory image everything here starts from;

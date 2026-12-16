@@ -2,12 +2,12 @@
 # describes move in the same commit and the same review. CI builds this with
 # --strict (see .github/workflows/ci.yml): a cross-link that stops resolving
 # fails the build rather than rotting in place.
-site_name: No Purge Firmware
+site_name: Strata Firmware
 site_description: >-
-  No Purge Firmware by A to PC: custom firmware for the FlashForge Creator 5 and Creator 5 Pro.
-site_url: https://github.com/A-to-PC/no-purge-firmware
-repo_url: https://github.com/A-to-PC/no-purge-firmware
-repo_name: A-to-PC/no-purge-firmware
+  Strata Firmware by A to PC: custom firmware for the FlashForge Creator 5 and Creator 5 Pro.
+site_url: https://github.com/A-to-PC/strata-firmware
+repo_url: https://github.com/A-to-PC/strata-firmware
+repo_name: A-to-PC/strata-firmware
 edit_uri: edit/main/docs/
 
 theme:

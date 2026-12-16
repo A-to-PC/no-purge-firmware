@@ -83,7 +83,7 @@ do_check() {
     if [ "${_up:-0}" -gt 0 ]; then
         # The notes line first, the count last: the touchscreen's status row
         # keeps the final check: line, and the count is the better headline.
-        say "check: release notes: github.com/A-to-PC/no-purge-firmware/releases"
+        say "check: release notes: github.com/A-to-PC/strata-firmware/releases"
         say "check: $_up package(s) waiting -- UPDATE_FIRMWARE installs them"
         echo "$_up" > "$STATUS"
         return 2

@@ -18,7 +18,7 @@ fail the build over it.
 import pathlib
 import re
 
-REPO = "https://github.com/A-to-PC/no-purge-firmware"
+REPO = "https://github.com/A-to-PC/strata-firmware"
 BRANCH = "main"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
