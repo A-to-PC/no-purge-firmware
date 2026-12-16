@@ -11,7 +11,13 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`
 → "Feed-only fixes and the every-fifth release").
 
-Nothing yet.
+- **Klipper runs at real-time priority again, as it does on stock** (r3,
+  stamp `20261216a`, anvil-core only). Stock firmware puts Klipper's main
+  thread at real-time priority so nothing else on the printer can hold it up.
+  The helper that does it looks for Klipper where stock keeps it, not where
+  this firmware runs it, so it never found it and Klipper ran at normal
+  priority. Klipper's start script now raises its own priority, the same
+  thread and the same level as stock.
 
 ## [1.2.0] - 2026-12-16
 

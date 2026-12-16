@@ -88,9 +88,10 @@ say "payload: $(grep -c '^P:' "$_db") packages installed (both chamber configs; 
 # Nothing to do, and nothing to assert. anvil-klipper installs the whole klippy
 # tree at $MODDIR/klipper/klippy and the klipper s6-rc service execs it there on
 # our own $FF_PYTHON, so the package IS the printer's Klipper. /usr/prog/klipper
-# keeps FlashForge's stock klippy, unread -- the only file still read there is
-# klipper_pri.sh, their SCHED_FIFO helper. klipperDaemon at that path is a
-# symlink to our shim, pointed there by anvil-link-prog.sh.
+# keeps FlashForge's stock klippy, unread -- klipper_pri.sh, their SCHED_FIFO
+# helper, included: it looks for klippy there, so klipper/run sets the
+# priority itself. klipperDaemon at that path is a symlink to our shim,
+# pointed there by anvil-link-prog.sh.
 #
 # A gate here would ask whether apk had installed the package it was just
 # handed, of a staging root three lines after it was filled.

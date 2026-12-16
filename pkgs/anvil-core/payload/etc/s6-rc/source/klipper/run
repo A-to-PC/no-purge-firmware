@@ -54,16 +54,22 @@ for _kl_proc in /proc/[0-9]*; do
 done
 unset _kl_proc
 
-# klipper_pri.sh puts klippy's main thread on SCHED_FIFO 50, so it has to run
-# after the exec below; this waits for the socket that says klippy is serving.
-# Bounded, and nothing reads the result: a missing chrt is a slower printer.
-if [ -x /usr/prog/klipper/klipper_pri.sh ]; then
+# klippy's main thread goes on SCHED_FIFO 50, the same one thread and priority
+# stock's /usr/prog/klipper/klipper_pri.sh gives it. That helper cannot do it
+# here: it finds klippy by the path /usr/prog/klipper/klippy/klippy.py, and ours
+# runs from $MODDIR, so it matches nothing and klippy stays SCHED_OTHER.
+#
+# The exec below keeps this shell's pid, and $$ in a subshell is still that
+# pid, so the subshell raises klippy itself -- the main thread only, as stock
+# does, once the socket says klippy is serving. Bounded, and nothing reads the
+# result: a missing chrt is a slower printer.
+if command -v chrt >/dev/null 2>&1; then
     (   _kp=0
         while [ $_kp -lt 60 ] && [ ! -S "$UDS" ]; do
             sleep 1
             _kp=$((_kp + 1))
         done
-        [ -S "$UDS" ] && sh /usr/prog/klipper/klipper_pri.sh
+        [ -S "$UDS" ] && chrt -f -p 50 $$
     ) >/dev/null 2>&1 &
 fi
 

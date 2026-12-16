@@ -61,3 +61,20 @@ def test_no_start_stop_daemon(run):
         "%s launches through start-stop-daemon: %s\n"
         "s6-supervise is the parent -- exec the daemon directly."
         % (run.parent.name, offending))
+
+
+def test_klipper_run_raises_its_own_pid():
+    """klippy gets SCHED_FIFO 50 by `chrt -f -p 50 $$` from klipper/run itself.
+
+    Stock's klipper_pri.sh finds klippy by /usr/prog/klipper/klippy/klippy.py,
+    a path ours never runs from, so delegating to it leaves klippy SCHED_OTHER
+    with no error anywhere. Static for the reason in this file's docstring:
+    under qemu the replica's process identities are the emulator's, and its
+    container may not grant SCHED_FIFO at all."""
+    run = ROOT / "pkgs/anvil-core/payload/etc/s6-rc/source/klipper/run"
+    code = [line.strip() for line in run.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")]
+    assert not [l for l in code if "klipper_pri.sh" in l], (
+        "klipper/run calls stock's klipper_pri.sh, which never matches our klippy")
+    assert any("chrt -f -p 50 $$" in l for l in code), (
+        "klipper/run no longer puts its own pid (klippy, after exec) on SCHED_FIFO 50")
