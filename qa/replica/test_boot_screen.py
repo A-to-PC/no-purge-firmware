@@ -411,14 +411,11 @@ def test_a_missing_framebuffer_is_a_no_op_not_an_error(box):
 LOGO = MODDIR + "/etc/branding/boot-logo.bin"
 
 
-def test_the_logo_lands_where_the_layout_puts_it(box):
-    """ff-startup.py draws the logo the package ships, on the printer's own
-    interpreter. The expected bytes are cut out of the logo file HERE, on the
-    host, from the copy in this tree -- not by ffscreen's own strip cutting --
-    so a column turned the wrong way, or written to the wrong row, cannot
-    agree with itself. One column from the middle of the picture, top to
-    bottom, must be one contiguous run in the buffer: that is what a 90-degree
-    panel makes of it."""
+def _logo_column():
+    """(width, height, col, bytes): one column from the middle of the logo,
+    top to bottom, cut out HERE on the host from the copy in this tree -- not
+    by ffscreen's own strip cutting -- so a column turned the wrong way, or
+    written to the wrong row, cannot agree with itself."""
     from lib.paths import ROOT
     data = (ROOT / "pkgs" / "anvil-core" / "payload" / "etc" / "branding" /
             "boot-logo.bin").read_bytes()
@@ -428,7 +425,28 @@ def test_the_logo_lands_where_the_layout_puts_it(box):
     col = width // 2
     column = b"".join(pixels[(row * width + col) * 4:(row * width + col) * 4 + 4]
                       for row in range(height))
+    return width, height, col, column
 
+
+def _expected_offset(width, height, col, top_gap, title_gap):
+    """Where that column must start in the buffer, on a frame with a bar and
+    a note: a 90-degree panel makes one picture column one buffer row."""
+    panel_w, panel_h = LANDSCAPE
+    shift = max(0, top_gap + height + title_gap - int(panel_h * 0.30))
+    top = int(panel_h * 0.30) + shift - title_gap - height
+    left = (panel_w - width) // 2
+    return (H - 1 - (left + col)) * (W * BPP // 8) + top * 4
+
+
+def _facts(text):
+    return {line.split()[0]: line.split()[1:]
+            for line in text.splitlines() if line.split()}
+
+
+def test_the_logo_lands_where_the_layout_puts_it(box):
+    """ff-startup.py's frames: the logo the package ships, drawn on the
+    printer's own interpreter, lands where the layout says."""
+    width, height, col, column = _logo_column()
     assert box.file(LOGO).exists, "the package does not ship %s" % LOGO
     box.sh(": > %s" % FB)
     got = box.sh(ENV + '"$FF_PYTHON" -c "\n'
@@ -442,18 +460,42 @@ def test_the_logo_lands_where_the_layout_puts_it(box):
                  "print('consts', ffscreen.LOGO_TOP, ffscreen.LOGO_GAP)\n"
                  '" 2>&1' % (IMPORT, FB, W, H, BPP, LOGO, FB, column.hex()))
     assert got.ok, "drawing with the logo failed: %s" % got.text
-    facts = {line.split()[0]: line.split()[1:]
-             for line in got.text.splitlines() if line.split()}
+    facts = _facts(got.text)
     assert facts.get("logo") == ["True"], "the logo did not load: %s" % got.text
     assert facts.get("size") == [str(ONE_SCREEN)], got.text
-
     top_gap, title_gap = (int(n) for n in facts["consts"])
-    panel_w, panel_h = LANDSCAPE
-    shift = max(0, top_gap + height + title_gap - int(panel_h * 0.30))
-    top = int(panel_h * 0.30) + shift - title_gap - height
-    left = (panel_w - width) // 2
-    stride = W * BPP // 8
-    expected = (H - 1 - (left + col)) * stride + top * 4
+    expected = _expected_offset(width, height, col, top_gap, title_gap)
     assert int(facts["at"][0]) == expected, (
         "the logo's middle column is at byte %s, expected %d: %s"
         % (facts["at"][0], expected, got.text))
+
+
+def test_the_first_frame_draws_the_logo_from_the_command_line(box):
+    """firmwareExe's first frame goes through ffscreen.py's command line, not
+    through ff-startup.py. Run that exact call -- the arguments are read out
+    of the installed firmwareExe, not retyped -- and the logo must land in
+    the same place as on ff-startup's frames."""
+    width, height, col, column = _logo_column()
+    exe = box.sh("sed -n '/^splash --title/,/^$/p' %s/prog/firmwareExe"
+                 % MODDIR).text
+    assert "--logo" in exe, "firmwareExe's first frame has no --logo: %r" % exe
+    args = " ".join(line.strip().rstrip("\\").strip()
+                    for line in exe.splitlines()
+                    if line.strip()).split("splash", 1)[1]
+    box.sh(": > %s" % FB)
+    got = box.sh(ENV + '"$FF_PYTHON" %s/bin/ffscreen.py --fb %s %s 2>&1; '
+                 '"$FF_PYTHON" -c "\n'
+                 "%s\n"
+                 "buf = open(%r, 'rb').read()\n"
+                 "print('size', len(buf))\n"
+                 "print('at', buf.find(bytes.fromhex('%s')))\n"
+                 "print('consts', ffscreen.LOGO_TOP, ffscreen.LOGO_GAP)\n"
+                 '" 2>&1' % (MODDIR, FB, args, IMPORT, FB, column.hex()))
+    assert got.ok, "the first frame failed: %s" % got.text
+    facts = _facts(got.text)
+    assert facts.get("size") == [str(ONE_SCREEN)], got.text
+    top_gap, title_gap = (int(n) for n in facts["consts"])
+    expected = _expected_offset(width, height, col, top_gap, title_gap)
+    assert int(facts["at"][0]) == expected, (
+        "on the first frame the logo's middle column is at byte %s, expected "
+        "%d (args: %s): %s" % (facts["at"][0], expected, args, got.text))

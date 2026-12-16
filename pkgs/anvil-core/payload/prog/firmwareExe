@@ -75,8 +75,11 @@ splash() {
     [ -f $MODDIR/bin/ffscreen.py ] || return 0
     "$FF_PYTHON" $MODDIR/bin/ffscreen.py "$@" 2>/dev/null || true
 }
-splash --title "REFORGE IS STARTING" --status "LAUNCHING SERVICES" \
-       --note "PLEASE WAIT" --progress 0.02
+# The same title and logo as ff-startup.py's frames, which follow seconds
+# later; anything else reads as the screen changing its mind.
+splash --title "STRATA FIRMWARE" --status "LAUNCHING SERVICES" \
+       --note "PLEASE WAIT" --progress 0.02 \
+       --logo $MODDIR/etc/branding/boot-logo.bin
 
 # ---- the supervision tree ------------------------------------------------
 #

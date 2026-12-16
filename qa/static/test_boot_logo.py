@@ -197,3 +197,16 @@ def test_ff_startup_draws_the_shipped_logo(tmp_path):
     assert startup.TITLE == "STRATA FIRMWARE"
     from pathlib import Path
     assert Path(startup.LOGO).resolve() == SHIPPED_LOGO.resolve()
+
+
+def test_the_first_frame_matches_ff_startups(tmp_path):
+    """firmwareExe paints the very first frame of every boot; ff-startup.py
+    takes over seconds later. A different title or a missing logo there is
+    the screen visibly changing its mind."""
+    startup = _load("anvil_ff_startup_first", BIN / "ff-startup.py")
+    text = (ROOT / "pkgs" / "anvil-core" / "payload" / "prog" /
+            "firmwareExe").read_text()
+    call = text[text.index("\nsplash --title"):]
+    call = call[:call.index("\n\n")]
+    assert '--title "%s"' % startup.TITLE in call, call
+    assert "--logo $MODDIR/etc/branding/boot-logo.bin" in call, call
