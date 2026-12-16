@@ -206,9 +206,24 @@ def test_afcs_state_survives_a_run_and_an_empty_file_is_reseeded(linked):
 
 # -------------------------------------------------------------- the linking
 
-def test_the_mods_configs_are_links_into_moddir(linked):
-    """Symlinked, not copied: an `apk upgrade` then changes what Klipper reads
-    by replacing the file the link points at, with no .tgz and no installer.
+def _not_a_copy_of(box, src, dst):
+    """Why dst is not a real file holding src's bytes, or '' when it is."""
+    if box.sh("[ -L %s ]" % dst).ok:
+        return "a link -> %r" % box.sh("readlink %s" % dst).out.strip()
+    if not box.sh("[ -f %s ]" % dst).ok:
+        return "missing"
+    if not box.sh("cmp -s %s %s" % (src, dst)).ok:
+        return "differs from %s" % src
+    return ""
+
+
+def test_the_mods_configs_are_copies_of_moddirs(linked):
+    """Copied, not symlinked. Moonraker refuses with a 403 a symlink that
+    resolves outside its config root, and HelixScreen's PRINT_START analysis
+    walks printer.cfg's includes through Moonraker and gives up on the first
+    refusal -- "Could not analyze PRINT_START macro" on every boot, measured
+    2026-12-15. Klipper reads a copy beside printer.cfg exactly as it read the
+    link, so nothing changes for it.
 
     EVERY .cfg IN $MODDIR/config, because that is the rule the script applies
     rather than a list of names it knows. printer.base.cfg and the ff-*.cfg
@@ -223,30 +238,57 @@ def test_the_mods_configs_are_links_into_moddir(linked):
         % MODDIR).out.split()
     assert shipped, (
         "the installed package shipped no .cfg in %s/config, so there was "
-        "nothing for the script to link" % MODDIR)
+        "nothing for the script to copy" % MODDIR)
 
     wrong = []
     for name in shipped:
-        target = linked.sh("readlink %s/%s" % (CONFIG_DIR, name)).out.strip()
-        if target != "%s/config/%s" % (MODDIR, name):
-            wrong.append("%s -> %r" % (name, target or "(not a link)"))
+        why = _not_a_copy_of(linked, "%s/config/%s" % (MODDIR, name),
+                             "%s/%s" % (CONFIG_DIR, name))
+        if why:
+            wrong.append("%s: %s" % (name, why))
     assert not wrong, (
-        "these are not links into %s/config: %s" % (MODDIR, wrong))
+        "these are not copies of %s/config: %s" % (MODDIR, wrong))
+
+
+def test_a_changed_shipped_config_is_copied_again(linked):
+    """A copy can go stale where a link could not. Every package that ships a
+    .cfg re-runs the script from its postinst, so the script must re-take a
+    copy whose source has changed -- and must turn an old install's link into
+    a copy rather than leave it."""
+    src = "%s/config/printer.base.cfg" % MODDIR
+    dst = "%s/printer.base.cfg" % CONFIG_DIR
+    try:
+        assert linked.sh("echo '# changed by the test' >> %s" % src).ok
+        legacy = "%s/timelapse.cfg" % CONFIG_DIR
+        assert linked.sh("rm -f %s && ln -s %s/config/timelapse.cfg %s"
+                         % (legacy, MODDIR, legacy)).ok
+
+        rerun = linked.sh("sh %s" % SCRIPT)
+        assert rerun.ok, "the second run failed: %s" % rerun.text
+
+        why = _not_a_copy_of(linked, src, dst)
+        assert not why, "printer.base.cfg after its source changed: %s" % why
+        why = _not_a_copy_of(linked, "%s/config/timelapse.cfg" % MODDIR, legacy)
+        assert not why, "an old install's link was left as: %s" % why
+    finally:
+        linked.sh("sed -i '/^# changed by the test$/d' %s && sh %s"
+                  % (src, SCRIPT))
 
 
 def test_the_chamber_config_matches_the_machine(linked):
     """One file per model, and the printer says which it is: MACHINE= at the
     top of FlashForge's own app_startup.sh, which any stock flash restores. The
-    link is named printer.chamber.cfg whichever model it is, because that is
+    copy is named printer.chamber.cfg whichever model it is, because that is
     what printer.base.cfg includes."""
     machine = linked.sh(
         "sed -n 's/^MACHINE=//p' /usr/prog/app_startup.sh | head -1").out.strip()
     assert machine, "no MACHINE= in app_startup.sh -- this is not a printer"
 
-    target = linked.sh("readlink %s/printer.chamber.cfg" % CONFIG_DIR).out.strip()
-    assert target == "%s/config/chamber/%s.cfg" % (MODDIR, machine), (
-        "printer.chamber.cfg points at %r on a %s -- the wrong chamber "
-        "geometry, or none" % (target, machine))
+    why = _not_a_copy_of(linked, "%s/config/chamber/%s.cfg" % (MODDIR, machine),
+                         "%s/printer.chamber.cfg" % CONFIG_DIR)
+    assert not why, (
+        "printer.chamber.cfg on a %s is not that model's chamber file: %s"
+        % (machine, why))
 
 
 def test_every_include_resolves_in_the_new_directory(linked):
