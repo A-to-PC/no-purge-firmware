@@ -41,6 +41,15 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   A change saved there is replaced by the next firmware update. Needs the
   matching HelixScreen build. *(Tested in HelixScreen's unit tests; not yet
   tried on the printer.)*
+- **A damaged USB package no longer costs you the firmware you have.** The USB
+  installer removed the old install before unpacking the new one, so a file
+  that was cut short or damaged left the printer with half a firmware, and the
+  log still said "installed". It now unpacks beside the old install and swaps
+  it in only once the unpack has worked. If it fails, the printer keeps what
+  it had, the screen says NOT INSTALLED, a note on the stick says what to do,
+  and the printer boots as before. USB installs only; an update over the
+  network is unchanged. *(Tested in the printer replica; not yet tried on the
+  printer.)*
 
 ## [1.2.0] - 2026-12-16
 

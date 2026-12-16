@@ -193,6 +193,20 @@ echo ">> install progress frames: $(ls work/stage/progress | wc -l) ($(du -sh wo
 #       --note "NEEDS 1.9.6 OR NEWER -- NOTHING WAS CHANGED"
 # ./bin/preview-boot-screen.py renders frames like it to PNG to look at.
 cp -f installer/stock-too-old.img work/stage/stock-too-old.img
+# And the refusal for a payload that would not unpack: the installer keeps the
+# previous install and puts this up (payload_not_installed). No version in it,
+# so it is rendered here like the progress frames, and checked the same way.
+_f=work/stage/not-unpacked.img
+: > "$_f"
+python3 pkgs/anvil-core/payload/bin/ffscreen.py --fb "$_f" --size 480x800@32 \
+    --fault --title "Reforge" --status "NOT INSTALLED" \
+    --detail "THE UPDATE COULD NOT BE UNPACKED -- COPY IT AGAIN" \
+    --note "THE PRINTER KEEPS ITS CURRENT VERSION"
+if [ "$(wc -c < "$_f")" -ne "$_frame_bytes" ]; then
+    echo "not-unpacked frame rendered $(wc -c < "$_f") bytes, expected $_frame_bytes" >&2
+    exit 1
+fi
+gzip -9n "$_f"
 for f in end.img play; do
     [ -f "work/outer/$f" ] && cp -f "work/outer/$f" work/stage/
 done

@@ -637,3 +637,52 @@ def test_a_leftover_old_version_directory_does_not_refuse(upgraded):
             "install:\n%s" % run.text)
     finally:
         box.sh("rm -rf %s/1.9.4" % SOFTWARE)
+
+
+def test_a_payload_that_will_not_extract_keeps_the_previous_install(upgraded):
+    """A stick that copied half the file, or a file damaged on the way, must
+    not cost the printer the install it already has.
+
+    The payload is version 2's, cut short mid-block so tar fails partway
+    through. Everything is asked of the machine afterwards: the previous
+    install is still whole, the user's settings are still the user's, no
+    half-extracted directory is left lying beside it, and the installer exits
+    non-zero so app_startup.sh boots the printer on what it had instead of
+    showing "flashed". Last in the file, so a regression here cannot
+    leave a broken install for the tests above to trip over."""
+    box = upgraded
+    cut = box.sh(
+        "set -e\n"
+        "size=`wc -c < %(tar)s`\n"
+        "head -c $((size / 2 + 100)) %(tar)s > %(tar)s.cut\n"
+        "mv -f %(tar)s.cut %(tar)s\n"
+        % {"tar": MODTAR})
+    if not cut.ok:
+        pytest.fail("could not cut the payload short: %s" % cut.text)
+    try:
+        box.sh(": > %s" % LOG)
+        run = box.sh("sh %s" % INSTALLER, timeout=INSTALL_T)
+        log = box.file(LOG).text
+        assert not run.ok, (
+            "the installer exited 0 on a payload it could not extract, which "
+            "app_startup.sh reads as a flash that worked. Tail of %s:\n%s"
+            % (LOG, _tail(log)))
+        assert "could not extract" in log, (
+            "the log does not say the extract failed:\n%s" % _tail(log))
+        assert "mod payload installed" not in log, (
+            "the log says the payload installed when it did not:\n%s"
+            % _tail(log))
+        got = box.file(MODDIR + "/www/index.html").text.strip()
+        assert got == "v2", (
+            "the previous install did not survive a failed extract: "
+            "www/index.html is %r" % got)
+        settings = box.file(MODDIR + "/helixscreen/config/settings.json")
+        assert settings.text.strip() == "mine", (
+            "the user's settings did not survive a failed extract: %r"
+            % settings.text)
+        assert box.file(MODDIR + "/bin/anvil-link-prog.sh").exists, (
+            "the previous install lost files in a failed extract")
+        assert not box.file(MODDIR + ".new").exists, (
+            "the half-extracted %s.new was left on the disk" % MODDIR)
+    finally:
+        _pack(box, BUILD + "/v2")

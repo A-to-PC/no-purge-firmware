@@ -258,6 +258,39 @@ show_progress() {
     [ -f "$_frame" ] && zcat "$_frame" > /dev/fb0 2>/dev/null
 }
 
+# ------------------------------------------------ a payload that won't unpack --
+# The previous install is still whole when this runs: the payload was being
+# extracted beside it. So this says so, in the log, on the panel and on the
+# stick, and exits non-zero -- app_startup.sh then boots the printer on what it
+# had instead of showing end.img for a flash that did not happen. Nothing after
+# the payload runs: the configs, the password and VERSION all describe an
+# install, and there was none.
+payload_not_installed() {
+    rm -rf $NEWDIR $HELIX_KEEP
+    echo "!! could not extract $MODTAR -- the previous install was kept"
+    echo "!! mod payload NOT installed"
+    _frame=$WORK_DIR/not-unpacked.img.gz
+    [ -f "$_frame" ] && zcat "$_frame" > /dev/fb0 2>/dev/null
+    if [ -d /mnt ]; then
+        {   echo "anvil -- this package was NOT installed"
+            echo
+            echo "The firmware inside it could not be unpacked. That usually"
+            echo "means the file on this stick is incomplete or damaged: a copy"
+            echo "that did not finish, or a download that was cut short."
+            echo
+            echo "The printer kept the firmware it already had and boots as before."
+            echo
+            echo "WHAT TO DO"
+            echo "  1. Download the package again and copy it onto the stick."
+            echo "  2. Flash it again."
+            echo
+            echo "The printer's install log is /usr/data/anvil-install.log."
+        } > /mnt/anvil-NOT-INSTALLED.txt 2>/dev/null
+    fi
+    sync
+    exit 1
+}
+
 # --------------------------------------------------------------- no backups --
 # Nothing is copied aside before an install. There is one recovery path and it
 # does not read from this printer: flash the stock FlashForge package for the
@@ -339,8 +372,8 @@ if [ -n "$MODTAR" ]; then
                 echo "!! could not preserve factory calibration import marker"
             fi
         fi
-        # Remove the previous install outright, then extract into the empty
-        # directory.
+        # Extract into an empty directory beside the install, and only once
+        # that has worked, replace the previous install with it whole.
         #
         # THE PROPERTY THIS KEEPS, which is why anything is removed at all
         # rather than just extracted over: files overwritten in place and never
@@ -371,9 +404,17 @@ if [ -n "$MODTAR" ]; then
         # while it runs and the new one comes up from scratch a moment later.
         # A hand-run `sh runFirmwareExe.sh` over ssh is the exception: that
         # printer needs a reboot, and nothing here forces one.
-        rm -rf $MODDIR
-        mkdir -p $MODDIR
-        echo "previous install removed (wiped)"
+        #
+        # WHY BESIDE IT AND NOT IN PLACE. A payload that will not extract -- a
+        # stick that copied half the file, a download cut short -- must not
+        # cost the printer the install it already has. $NEWDIR is on the same
+        # filesystem, so the swap is two renames, and the space check above
+        # was taken with the old install still on disk, so it counts both.
+        # A leftover .new or .old from an install that lost power is removed
+        # before it is reused.
+        NEWDIR=$MODDIR.new
+        rm -rf $NEWDIR $MODDIR.old
+        mkdir -p $NEWDIR
         # Try xz first (FlashForge's own factory installer uses `xz -dc`, so
         # it exists), then fall back to plain tar in case a build shipped it
         # uncompressed.
@@ -387,7 +428,7 @@ if [ -n "$MODTAR" ]; then
             _rc_file=/tmp/anvil-extract-rc
             rm -f $_rc_file
             show_progress 0
-            { xz -dc "$MODTAR" 2>/dev/null | tar -xvf - -C $MODDIR; echo $? > $_rc_file; } \
+            { xz -dc "$MODTAR" 2>/dev/null | tar -xvf - -C $NEWDIR; echo $? > $_rc_file; } \
                 | { _n=0; _shown=0
                     while IFS= read -r _entry; do
                         _n=$((_n + 1))
@@ -400,17 +441,33 @@ if [ -n "$MODTAR" ]; then
                     done; }
             [ "`cat $_rc_file 2>/dev/null`" = 0 ] && _xz_ok=1
             rm -f $_rc_file
-        elif xz -dc "$MODTAR" 2>/dev/null | tar -xf - -C $MODDIR; then
+        elif xz -dc "$MODTAR" 2>/dev/null | tar -xf - -C $NEWDIR; then
             _xz_ok=1
         fi
+        _how=''
         if [ "$_xz_ok" = 1 ]; then
-            show_progress 100
-            echo "extracted (xz)"
-        elif tar -xf "$MODTAR" -C $MODDIR; then
-            echo "extracted (plain tar)"
+            _how=xz
         else
-            echo "!! could not extract $MODTAR"
+            # Whatever xz left half-written goes, so plain tar starts clean.
+            rm -rf $NEWDIR
+            mkdir -p $NEWDIR
+            tar -xf "$MODTAR" -C $NEWDIR && _how='plain tar'
         fi
+        # tar's own status, and something actually landed: an empty archive
+        # extracts "successfully" into nothing.
+        if [ -z "$_how" ] || [ -z "`ls -A $NEWDIR 2>/dev/null`" ]; then
+            payload_not_installed
+        fi
+        # Two renames, and the old tree goes only once the new one is in.
+        if mv $MODDIR $MODDIR.old && mv $NEWDIR $MODDIR; then
+            rm -rf $MODDIR.old
+        else
+            [ -d $MODDIR ] || mv $MODDIR.old $MODDIR
+            payload_not_installed
+        fi
+        echo "previous install removed (wiped)"
+        [ "$_how" = xz ] && show_progress 100
+        echo "extracted ($_how)"
         # Put HelixScreen's settings back over the tarball's defaults. The
         # user's copy wins outright: these are settings, not a config file the
         # mod owns, and there is no include-and-override seam to move an edit
