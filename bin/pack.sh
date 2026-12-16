@@ -155,9 +155,19 @@ fi
 # rendered once with ffscreen.py and committed, the same tool that draws every
 # later boot frame. To regenerate:
 #   python3 pkgs/anvil-core/payload/bin/ffscreen.py --fb installer/start.img \
-#       --size 480x800@32 --title "Reforge" --status "Installing..." --note "DO NOT POWER OFF"
+#       --size 480x800@32 --title "STRATA FIRMWARE" --status "Installing..." --note "DO NOT POWER OFF" \
+#       --logo pkgs/anvil-core/payload/etc/branding/boot-logo.bin
 # (the file must already exist -- ffscreen.py refuses to write a device/path
 # that isn't there yet -- so `touch installer/start.img` first if recreating.)
+_frame_bytes=$((480 * 800 * 4))
+# The committed frames are raw pixels, so a checkout or copy that treats them
+# as text (a CRLF conversion) shortens them and the panel shows a sheared image.
+for _f in installer/start.img installer/stock-too-old.img; do
+    if [ "$(wc -c < "$_f")" -ne "$_frame_bytes" ]; then
+        echo "$_f is $(wc -c < "$_f") bytes, expected $_frame_bytes" >&2
+        exit 1
+    fi
+done
 cp -f installer/start.img work/stage/start.img
 # The progress bar's frames, one per 5%, the start.img screen with the bar
 # drawn in. Rendered here rather than committed: 21 raw frames are 31MB, and
@@ -165,12 +175,12 @@ cp -f installer/start.img work/stage/start.img
 # otherwise ride at full size. ffscreen.py swallows every failure by design, so
 # each frame's size is checked -- a short one is a bar that draws garbage.
 mkdir -p work/stage/progress
-_frame_bytes=$((480 * 800 * 4))
 for _p in $(seq 0 5 100); do
     _f=work/stage/progress/$(printf '%03d' "$_p").img
     : > "$_f"
     python3 pkgs/anvil-core/payload/bin/ffscreen.py --fb "$_f" --size 480x800@32 \
-        --title "Reforge" --status "Installing..." --note "DO NOT POWER OFF" \
+        --title "STRATA FIRMWARE" --status "Installing..." --note "DO NOT POWER OFF" \
+        --logo pkgs/anvil-core/payload/etc/branding/boot-logo.bin \
         --progress "$(awk -v p="$_p" 'BEGIN{print p / 100}')"
     if [ "$(wc -c < "$_f")" -ne "$_frame_bytes" ]; then
         echo "progress frame $_p% rendered $(wc -c < "$_f") bytes, expected $_frame_bytes" >&2
@@ -188,9 +198,10 @@ echo ">> install progress frames: $(ls work/stage/progress | wc -l) ($(du -sh wo
 # to be regenerated when MIN_STOCK_VER in installer/runFirmwareExe.sh changes:
 #   touch installer/stock-too-old.img
 #   python3 pkgs/anvil-core/payload/bin/ffscreen.py --fb installer/stock-too-old.img \
-#       --size 480x800@32 --fault --title "Reforge" --status "NOT INSTALLED" \
+#       --size 480x800@32 --fault --title "STRATA FIRMWARE" --status "NOT INSTALLED" \
 #       --detail "UPDATE FLASHFORGE FIRMWARE FIRST, THEN FLASH THIS AGAIN" \
-#       --note "NEEDS 1.9.6 OR NEWER -- NOTHING WAS CHANGED"
+#       --note "NEEDS 1.9.6 OR NEWER -- NOTHING WAS CHANGED" \
+#       --logo pkgs/anvil-core/payload/etc/branding/boot-logo.bin
 # ./bin/preview-boot-screen.py renders frames like it to PNG to look at.
 cp -f installer/stock-too-old.img work/stage/stock-too-old.img
 # And the refusal for a payload that would not unpack: the installer keeps the
@@ -199,9 +210,10 @@ cp -f installer/stock-too-old.img work/stage/stock-too-old.img
 _f=work/stage/not-unpacked.img
 : > "$_f"
 python3 pkgs/anvil-core/payload/bin/ffscreen.py --fb "$_f" --size 480x800@32 \
-    --fault --title "Reforge" --status "NOT INSTALLED" \
+    --fault --title "STRATA FIRMWARE" --status "NOT INSTALLED" \
     --detail "THE UPDATE COULD NOT BE UNPACKED -- COPY IT AGAIN" \
-    --note "THE PRINTER KEEPS ITS CURRENT VERSION"
+    --note "THE PRINTER KEEPS ITS CURRENT VERSION" \
+    --logo pkgs/anvil-core/payload/etc/branding/boot-logo.bin
 if [ "$(wc -c < "$_f")" -ne "$_frame_bytes" ]; then
     echo "not-unpacked frame rendered $(wc -c < "$_f") bytes, expected $_frame_bytes" >&2
     exit 1
