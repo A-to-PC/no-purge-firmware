@@ -32,6 +32,15 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   as before. Stock firmware had this; it is back. To turn it off, add
   `[gcode_macro _FF_DOOR_CFG]` with `variable_door_pause: 0` at the end of
   `printer.cfg`. *(Tested in the config tests; not yet tried on the printer.)*
+- **HelixScreen's AFC settings read this firmware's own AFC file.** HelixScreen
+  looked for AFC's settings in the files AFC's own installer writes, which this
+  firmware does not use, so every setting on its AFC screen sat at "Loading
+  configuration...". It now finds
+  whichever file holds the `[AFC]` section. A setting this firmware does not
+  configure says "Configuration not available" instead of waiting forever.
+  A change saved there is replaced by the next firmware update. Needs the
+  matching HelixScreen build. *(Tested in HelixScreen's unit tests; not yet
+  tried on the printer.)*
 
 ## [1.2.0] - 2026-12-16
 
