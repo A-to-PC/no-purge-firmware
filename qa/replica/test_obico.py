@@ -243,6 +243,20 @@ def test_no_streaming_failed_warning_is_posted(obico):
     assert "Streaming Failed" not in obico.file(REQUESTS_LOG).text
 
 
+def test_moonraker_does_not_refuse_the_agent(obico):
+    """The agent is a trusted local client of a Moonraker with API keys
+    switched off, and that Moonraker answers 401 to any request carrying a
+    key. An agent that fetches a key and sends it never gets past Moonraker,
+    so the server only ever sees the printer as offline."""
+    mr_log = "/usr/data/logs/moonraker.log"
+    obico.sh("sleep 20")
+    agent = obico.file(LOG).text
+    assert "Moonraker rejected the API key" not in agent, agent[-2000:]
+    assert "trying to fetch one" not in agent, agent[-2000:]
+    refused = obico.sh("grep -c '401 GET /server/info (127.0.0.1)' %s" % mr_log)
+    assert refused.out.strip() == "0", obico.sh("grep ' 401 ' %s | tail -5" % mr_log).text
+
+
 # ------------------------------------------------------------- unlink
 
 def test_unlink_removes_the_token_and_stops_the_agent(obico):
