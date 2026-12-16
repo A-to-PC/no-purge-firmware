@@ -116,7 +116,12 @@ BOARDS = {
     'levelboard': 'THE LEVEL BOARD',
 }
 
-TITLE = 'REFORGE IS STARTING'
+TITLE = 'STRATA FIRMWARE'
+# Beside this script's folder rather than an absolute path, so the replica and
+# a developer's checkout find it the same way the printer does. A missing or
+# broken file only means no logo; see ffscreen.load_logo.
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir,
+                    'etc', 'branding', 'boot-logo.bin')
 PLEASE_WAIT = 'PLEASE WAIT'
 KEEP_POWER = 'DO NOT TURN THE PRINTER OFF'
 RETRY = 'STARTUP WILL RETRY ON NEXT BOOT'
@@ -143,7 +148,7 @@ class Panel:
         if not enabled or ffscreen is None:
             return
         try:
-            kwargs = {}
+            kwargs = {'logo': LOGO}
             if device:
                 kwargs['device'] = device
             if geometry:

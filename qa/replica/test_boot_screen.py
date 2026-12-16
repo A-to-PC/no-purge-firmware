@@ -404,3 +404,56 @@ def test_a_missing_framebuffer_is_a_no_op_not_an_error(box):
     assert "survived" in lines, (
         "show() or clear() did not return on a screen with no device: %s"
         % got.text)
+
+
+# --------------------------------------------------------------- the logo
+
+LOGO = MODDIR + "/etc/branding/boot-logo.bin"
+
+
+def test_the_logo_lands_where_the_layout_puts_it(box):
+    """ff-startup.py draws the logo the package ships, on the printer's own
+    interpreter. The expected bytes are cut out of the logo file HERE, on the
+    host, from the copy in this tree -- not by ffscreen's own strip cutting --
+    so a column turned the wrong way, or written to the wrong row, cannot
+    agree with itself. One column from the middle of the picture, top to
+    bottom, must be one contiguous run in the buffer: that is what a 90-degree
+    panel makes of it."""
+    from lib.paths import ROOT
+    data = (ROOT / "pkgs" / "anvil-core" / "payload" / "etc" / "branding" /
+            "boot-logo.bin").read_bytes()
+    width = data[4] | (data[5] << 8)
+    height = data[6] | (data[7] << 8)
+    pixels = data[8:]
+    col = width // 2
+    column = b"".join(pixels[(row * width + col) * 4:(row * width + col) * 4 + 4]
+                      for row in range(height))
+
+    assert box.file(LOGO).exists, "the package does not ship %s" % LOGO
+    box.sh(": > %s" % FB)
+    got = box.sh(ENV + '"$FF_PYTHON" -c "\n'
+                 "%s\n"
+                 "s = ffscreen.Screen(%r, geometry=(%d, %d, %d), logo=%r)\n"
+                 "print('logo', s._logo is not None)\n"
+                 "s.show('STRATA FIRMWARE', 'STARTING KLIPPER', 'PLEASE WAIT', 0.5)\n"
+                 "buf = open(%r, 'rb').read()\n"
+                 "print('size', len(buf))\n"
+                 "print('at', buf.find(bytes.fromhex('%s')))\n"
+                 "print('consts', ffscreen.LOGO_TOP, ffscreen.LOGO_GAP)\n"
+                 '" 2>&1' % (IMPORT, FB, W, H, BPP, LOGO, FB, column.hex()))
+    assert got.ok, "drawing with the logo failed: %s" % got.text
+    facts = {line.split()[0]: line.split()[1:]
+             for line in got.text.splitlines() if line.split()}
+    assert facts.get("logo") == ["True"], "the logo did not load: %s" % got.text
+    assert facts.get("size") == [str(ONE_SCREEN)], got.text
+
+    top_gap, title_gap = (int(n) for n in facts["consts"])
+    panel_w, panel_h = LANDSCAPE
+    shift = max(0, top_gap + height + title_gap - int(panel_h * 0.30))
+    top = int(panel_h * 0.30) + shift - title_gap - height
+    left = (panel_w - width) // 2
+    stride = W * BPP // 8
+    expected = (H - 1 - (left + col)) * stride + top * 4
+    assert int(facts["at"][0]) == expected, (
+        "the logo's middle column is at byte %s, expected %d: %s"
+        % (facts["at"][0], expected, got.text))

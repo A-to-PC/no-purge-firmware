@@ -58,6 +58,10 @@ FAILURES = [
 ]
 RETRY = 'STARTUP WILL RETRY ON NEXT BOOT'
 LOGFILE = '/USR/DATA/LOGS/ANVIL-BOOT.LOG'
+# What ff-startup.py draws: its TITLE and its LOGO.
+TITLE = 'STRATA FIRMWARE'
+LOGO = os.path.join(ROOT, 'pkgs', 'anvil-core', 'payload', 'etc', 'branding',
+                    'boot-logo.bin')
 
 
 def load_ffscreen():
@@ -128,6 +132,8 @@ def main(argv):
         help='the FRAMEBUFFER, not the panel (default: the real one)')
     parser.add_argument('--rotate', type=int, default=None,
                         choices=[0, 90, 270])
+    parser.add_argument('--no-logo', action='store_true',
+                        help='render without the logo')
     args = parser.parse_args(argv)
 
     ffscreen = load_ffscreen()
@@ -148,13 +154,14 @@ def main(argv):
     fb = os.path.join(args.out, 'fb0.raw')
     for name, status, progress, detail in frames:
         open(fb, 'wb').close()
-        screen = ffscreen.Screen(fb, geometry=geometry, rotate=args.rotate)
+        screen = ffscreen.Screen(fb, geometry=geometry, rotate=args.rotate,
+                                 logo=None if args.no_logo else LOGO)
         if not screen.ok:
             raise SystemExit('ffscreen refused this geometry: %s' % args.size)
         calibration = name in ('importing', 'saving', 'restarting')
         note = ('' if (name in NO_NOTE or detail) else
                 'DO NOT TURN THE PRINTER OFF' if calibration else 'PLEASE WAIT')
-        screen.show('REFORGE IS STARTING', status, note, progress,
+        screen.show(TITLE, status, note, progress,
                     detail, bool(detail))
         with open(fb, 'rb') as fh:
             buf = fh.read()

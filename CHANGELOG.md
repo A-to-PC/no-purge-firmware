@@ -69,6 +69,9 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   Needs the matching HelixScreen build for the touchscreen screen. *(Tested in
   the printer replica against a stand-in server; not yet tried on the printer
   or with a real Obico server.)*
+- **The startup screen now reads STRATA FIRMWARE.** The screen shown while
+  the printer starts, before the touchscreen appears, carries the new name.
+  *(Tested in the printer replica; not yet seen on the printer.)*
 
 ## [1.2.0] - 2026-12-16
 

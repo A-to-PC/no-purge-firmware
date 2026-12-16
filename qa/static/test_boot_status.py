@@ -66,7 +66,7 @@ def test_an_ordinary_boot_finishes_as_startup_not_setup(startup, monkeypatch):
     assert startup.startup(args, object(), panel, 0.0, 1.0) == 0
     assert panel.frames[-1][:2] == ("STARTUP COMPLETE", 1.0)
     assert panel.frames[-1][2]["note"] == ""
-    assert startup.TITLE == "REFORGE IS STARTING"
+    assert startup.TITLE == "STRATA FIRMWARE"
     assert "SETUP" not in startup.RETRY
 
 

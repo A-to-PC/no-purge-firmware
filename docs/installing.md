@@ -108,7 +108,7 @@ The first boot after a flash is longer than the ones after it, and the screen
 shows a progress bar rather than HelixScreen for most of it. What you'll see,
 partway through and at the end:
 
-<img src="boot-screen/importing.png" width="48%" alt="Boot screen: Reforge is starting and reading factory calibration"> <img src="boot-screen/complete.png" width="48%" alt="Boot screen: Reforge startup complete">
+<img src="boot-screen/importing.png" width="48%" alt="Boot screen: the Strata Firmware logo and title, reading factory calibration"> <img src="boot-screen/complete.png" width="48%" alt="Boot screen: the Strata Firmware logo and title, startup complete">
 
 Two things happen that happen only once:
 

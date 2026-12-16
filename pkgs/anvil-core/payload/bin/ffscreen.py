@@ -28,6 +28,13 @@
 # frame would mean a per-pixel Python loop over 384000 pixels every repaint on
 # a 1GHz MIPS core. A portrait framebuffer is taken to mean a rotated panel;
 # rotate=0 forces the raw orientation.
+#
+# THE LOGO is a picture, so it cannot be rectangles. It ships pre-converted
+# (bin/make-boot-logo.py): already blended onto BACKGROUND and already in the
+# panel's B,G,R,X pixel order, so drawing it is copying bytes. On a rotated
+# panel one column of the picture is one contiguous run of buffer bytes, so
+# the columns are cut out once, when the file is loaded, and each frame then
+# costs one slice assignment per column -- no per-pixel work on any frame.
 import os
 
 # 5x7 glyphs, one byte per column, bit 0 = top row. Only the characters the
@@ -107,6 +114,32 @@ NOTE = (0xE0, 0xA0, 0x40)
 BAR_BG = (0x23, 0x2A, 0x33)
 BAR_FG = (0x3D, 0xA5, 0xF4)
 
+# The logo file: this magic, then width and height as little-endian 16-bit
+# numbers, then width*height pixels of B,G,R,0xFF, row by row from the top.
+LOGO_MAGIC = b'FFL1'
+LOGO_TOP = 16       # space above the logo
+LOGO_GAP = 14       # space between the logo and the title
+
+
+def load_logo(path):
+    """(width, height, pixels) from a logo file, or None.
+
+    Anything unexpected -- missing, short, the wrong magic, a size that does
+    not match the bytes -- is None, and the screen draws without a logo."""
+    try:
+        with open(path, 'rb') as fh:
+            data = fh.read()
+    except Exception:
+        return None
+    if len(data) < 8 or data[:4] != LOGO_MAGIC:
+        return None
+    width = data[4] | (data[5] << 8)
+    height = data[6] | (data[7] << 8)
+    pixels = data[8:]
+    if width <= 0 or height <= 0 or len(pixels) != width * height * 4:
+        return None
+    return width, height, pixels
+
 
 def _read(path):
     with open(path) as fh:
@@ -121,9 +154,10 @@ class Screen:
     permission, or an unfamiliar pixel format."""
 
     def __init__(self, device='/dev/fb0', sysfs=SYSFS, geometry=(480, 800, 32),
-                 rotate=None):
+                 rotate=None, logo=None):
         self.device = device
         self.ok = False
+        self._logo = None
         # buf_* is the framebuffer as the kernel has it; width/height are the
         # landscape surface everything above _rect draws on. They differ
         # whenever the panel is mounted rotated, which here it is.
@@ -165,6 +199,50 @@ class Screen:
         if not os.path.exists(self.device):
             return
         self.ok = True
+        if logo:
+            try:
+                self._logo = self._cut_logo(load_logo(logo))
+            except Exception:
+                self._logo = None
+
+    def _cut_logo(self, logo):
+        """The logo as strips of buffer bytes, one per buffer row it touches.
+
+        Only on a 32-bit panel: the file is already in that pixel format, and
+        converting it for a 16-bit one would be per-pixel work for a picture
+        that is decoration anyway. Returns (width, height, strips) in
+        LANDSCAPE terms, or None."""
+        if logo is None or self.bpp != 32:
+            return None
+        width, height, pixels = logo
+        if width > self.width or height > self.height:
+            return None
+        cells = memoryview(pixels).cast('I')       # one item per pixel
+        if self.rotate == 90:
+            # A picture column, top to bottom, is a buffer row left to right.
+            strips = [cells[c::width].tobytes() for c in range(width)]
+        elif self.rotate == 270:
+            # ... and here right to left.
+            strips = [cells[c::width][::-1].tobytes() for c in range(width)]
+        else:
+            strips = [pixels[r * width * 4:(r + 1) * width * 4]
+                      for r in range(height)]
+        return width, height, strips
+
+    def _draw_logo(self, buf, x, y):
+        """Copy the logo in with its top-left corner at LANDSCAPE (x, y).
+        The caller has already checked that it fits."""
+        width, height, strips = self._logo
+        for index, strip in enumerate(strips):
+            if self.rotate == 90:
+                # display(x, y) lives at buffer(y, buf_h - 1 - x)
+                offset = (self.buf_h - 1 - (x + index)) * self.stride + y * 4
+            elif self.rotate == 270:
+                offset = ((x + index) * self.stride
+                          + (self.buf_w - y - height) * 4)
+            else:
+                offset = (y + index) * self.stride + x * 4
+            buf[offset:offset + len(strip)] = strip
 
 
     # -- pixels ------------------------------------------------------------
@@ -300,6 +378,24 @@ class Screen:
                 title_y = int(self.height * 0.40)
             else:
                 title_y = int(self.height * 0.36)
+            # A logo goes above the title, and the whole column moves down by
+            # one amount to make room, so the gaps between lines stay as they
+            # are. The amount is fixed per panel, not per frame, so the text
+            # does not jump between frames. A panel too short for both drops
+            # the logo, never the text.
+            shift = 0
+            if self._logo is not None:
+                logo_w, logo_h = self._logo[0], self._logo[1]
+                shift = max(0, LOGO_TOP + logo_h + LOGO_GAP
+                            - int(self.height * 0.30))
+                lowest = (int(self.height * 0.78) + shift
+                          + GLYPH_H * note_scale)
+                if lowest > self.height - LOGO_TOP:
+                    shift = 0
+                else:
+                    title_y += shift
+                    self._draw_logo(buf, (self.width - logo_w) // 2,
+                                    title_y - LOGO_GAP - logo_h)
             self._center(buf, title, title_y, title_scale, TITLE)
             y = title_y + GLYPH_H * title_scale
             if status:
@@ -324,12 +420,12 @@ class Screen:
                 bar_width = int(self.width * 0.56)
                 bar_height = max(4, self.height // 100)
                 bar_x = (self.width - bar_width) // 2
-                bar_y = int(self.height * 0.58)
+                bar_y = int(self.height * 0.58) + shift
                 self._rect(buf, bar_x, bar_y, bar_width, bar_height, BAR_BG)
                 filled = int(bar_width * min(1.0, max(0.0, progress)))
                 self._rect(buf, bar_x, bar_y, filled, bar_height, BAR_FG)
             if note:
-                self._center(buf, note, int(self.height * 0.78),
+                self._center(buf, note, int(self.height * 0.78) + shift,
                              note_scale, NOTE)
             with open(self.device, 'wb') as fh:
                 fh.write(buf)
@@ -373,10 +469,12 @@ def main(argv):
     parser.add_argument('--progress', type=float, default=None)
     parser.add_argument('--fault', action='store_true')
     parser.add_argument('--clear', action='store_true')
+    parser.add_argument('--logo', default=None,
+                        help='logo file to draw above the title')
     args = parser.parse_args(argv)
     try:
         screen = Screen(args.fb, geometry=parse_geometry(args.size),
-                        rotate=args.rotate)
+                        rotate=args.rotate, logo=args.logo)
         if not screen.ok:
             return 0        # no panel is not an error; see the header
         if args.clear:
