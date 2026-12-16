@@ -178,6 +178,11 @@ fi
 get "https://github.com/mainsail-crew/moonraker-timelapse/archive/$TIMELAPSE_VERSION.tar.gz" \
     "$TIMELAPSE_TGZ" "$TIMELAPSE_SHA256"
 
+# moonraker-obico. Ungated for timelapse's reason: printer.base.cfg always
+# includes obico.cfg, so the recipe always has to build.
+get "https://github.com/TheSpaghettiDetective/moonraker-obico/archive/$OBICO_VERSION.tar.gz" \
+    "$OBICO_TGZ" "$OBICO_SHA256"
+
 # AFC. Ungated like timelapse: ff-afc.cfg is always included, and a section
 # whose extra is missing stops klippy at config load.
 get "https://github.com/AFCProject/AFC-Klipper-Add-On/archive/$AFC_VERSION.tar.gz" \

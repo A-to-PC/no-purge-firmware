@@ -25,6 +25,7 @@ with Klipper and a toolchanger-aware web and touchscreen experience.
 | Mainsail | Mainsail over Moonraker, webcam stream, Klipper API compatibility | ✅ Yes |
 | Fluidd | Fluidd on port 81, beside Mainsail, using the same Moonraker and webcam | ✅ Yes |
 | Screen | HelixScreen with tool/material-aware filament controls and persistent settings | ✅ Yes |
+| Obico | Remote watching, notifications and failure detection through obico.io or your own server, linked from the touchscreen ([how](obico.md)) | 🧪 Not yet on hardware‡ |
 | SSH | Root access with per-printer first-install password on the USB stick | ✅ Yes |
 | Custom boot scripts | Persistent, ordered `*.sh` hooks with a separate boot log | ✅ Yes |
 | Updates | APK feed, signed packages, preserved user settings and password | ✅ Yes |
@@ -34,3 +35,6 @@ guide](pressure-advance.md).
 
 † New. It installs and loads in the printer replica, but no swap or runout
 has run on a real printer yet. See [Filament and spools](filament-and-spools.md).
+
+‡ New. Linking and unlinking are tested in the printer replica against a
+stand-in server; it has not yet run on a real printer with a real Obico server.

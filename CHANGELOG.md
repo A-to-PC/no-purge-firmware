@@ -57,6 +57,18 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   the same camera twice; that entry is removed by hand (Mainsail → Settings →
   Webcams) or left alone, as you like. *(Tested in the config tests; not yet
   tried on the printer.)*
+- **Obico runs on the printer.** The Obico agent now ships with the firmware,
+  so the printer can report to your own Obico server (or obico.io): remote
+  viewing, notifications and failure detection. Nothing extra to install. To
+  link it, choose **Link New Printer** on your Obico server, then on the
+  touchscreen open Settings → Connection → Obico, type the server's address
+  and the 6-digit code, and press **Link**. **Unlink** stops it again. Until
+  it is linked, the agent does not run. The camera goes to Obico as snapshots.
+  Crash reports to obico.io are switched off. From Mainsail or the console,
+  `OBICO_LINK SERVER=<address> CODE=<6 digits>` does the same as the screen.
+  Needs the matching HelixScreen build for the touchscreen screen. *(Tested in
+  the printer replica against a stand-in server; not yet tried on the printer
+  or with a real Obico server.)*
 
 ## [1.2.0] - 2026-12-16
 

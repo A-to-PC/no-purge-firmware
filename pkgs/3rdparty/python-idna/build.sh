@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# idna -- built for the printer's CPython, into its site-packages.
+set -euo pipefail
+. ./bin/common.sh
+. pkgs/lib.sh
+
+pkg_begin python-idna || exit 0
+pkg_toolchain
+pkg_deps
+pkg_buildpython
+pkg_pytarget
+pkg_unpack "$(pypkg_tgz idna)"
+pkg_pywheel idna
+pkg_ship "lib/python$PY_MM/site-packages"
+pkg_end

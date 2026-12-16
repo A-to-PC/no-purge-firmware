@@ -44,6 +44,13 @@ export HELIX_FIRMWARE_UPDATE_AUTOCHECK_CMD HELIX_FIRMWARE_UPDATE_STATUS_CMD
 # A HelixScreen that does not know the variable ignores it.
 HELIX_FIRMWARE_INFO_FILE=$MODDIR/etc/firmware-info
 export HELIX_FIRMWARE_INFO_FILE
+# Settings -> Connection -> Obico: link the on-printer Obico agent to a server
+# with the code the server shows. The macros are anvil-obico's obico.cfg; they
+# answer with "obico: ..." console lines the screen reads.
+HELIX_OBICO_LINK_CMD=OBICO_LINK
+HELIX_OBICO_UNLINK_CMD=OBICO_UNLINK
+HELIX_OBICO_STATUS_CMD=_OBICO_STATUS
+export HELIX_OBICO_LINK_CMD HELIX_OBICO_UNLINK_CMD HELIX_OBICO_STATUS_CMD
 
 # The timezone database. The screen's timezone dropdown saves and re-applies
 # its choice on every boot (helixscreen.log shows it), but an unresolvable TZ

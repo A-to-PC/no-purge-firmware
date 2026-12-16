@@ -1,0 +1,23 @@
+#!/bin/sh
+# Put what this package just installed into effect.
+#
+# obico.cfg: anvil-link-prog.sh copies every $MODDIR/config/*.cfg into the
+# live config directory, where printer.base.cfg includes it -- the timelapse
+# package's hook, for the same reason.
+#
+# The service: a new servicedir under etc/s6-rc/source means a new compiled
+# database, and s6-rc reads that only at boot. The installer reboots after an
+# install anyway; an `apk upgrade` that adds this package ends, like every
+# package of ours that changes services, with a power cycle.
+set -e
+
+MODDIR=/usr/data/anvil
+
+if [ -x "$MODDIR/bin/anvil-link-prog.sh" ]; then
+    "$MODDIR/bin/anvil-link-prog.sh"
+fi
+if [ -x "$MODDIR/bin/anvil-s6-rc-compile.sh" ]; then
+    "$MODDIR/bin/anvil-s6-rc-compile.sh"
+fi
+
+exit 0
