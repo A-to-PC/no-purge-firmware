@@ -24,6 +24,14 @@ these into its versioned entry, and clear this section (see `docs/building.md`
   maker and website. Needs the matching HelixScreen build; an older one
   ignores the new firmware file and shows the single About entry as before.
   *(Coded, not yet built or tested.)*
+- **Opening the lid or the front door pauses a heated print** (Creator 5 Pro).
+  While the chamber heater is on during a print, opening either one pauses the
+  print and the touchscreen says so: "The lid was opened while the chamber is
+  heated, so the print was paused. Close it, then press Resume." Nothing
+  resumes on its own. An unheated print, or the plain Creator 5, carries on
+  as before. Stock firmware had this; it is back. To turn it off, add
+  `[gcode_macro _FF_DOOR_CFG]` with `variable_door_pause: 0` at the end of
+  `printer.cfg`. *(Tested in the config tests; not yet tried on the printer.)*
 
 ## [1.2.0] - 2026-12-16
 

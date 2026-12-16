@@ -771,3 +771,67 @@ def test_a_tower_without_a_measured_outline_is_boxed_at_any_rotation(model):
     assert command.startswith(
         "EXCLUDE_OBJECT_DEFINE NAME=PRIME_TOWER CENTER=110.0,205.0 POLYGON=")
     assert "[[91.615" in command and "128.384" in command
+
+
+# --------------------------------------------------------------------------
+# Door pause (ff-door.cfg): the lid and front door switches read PRESSED when
+# shut and RELEASED when opened, so an opening is release_gcode. It pauses
+# only a running print with the chamber heater targeted.
+# --------------------------------------------------------------------------
+
+def _door(state="printing", paused=False, chamber_target=60.0, door_pause=None,
+          model="Creator5Pro", door="lid"):
+    cp = _parse(model)
+    printer = {"print_stats": {"state": state},
+               "pause_resume": {"is_paused": paused}}
+    if HAS_HEATER[model]:
+        printer["heater_generic chamber_heater"] = {
+            "temperature": 55.0, "target": chamber_target}
+    if door_pause is not None:
+        printer["gcode_macro _FF_DOOR_CFG"] = {"door_pause": door_pause}
+    return _render(cp, "_FF_DOOR_OPENED", {"DOOR": door}, printer)
+
+
+@pytest.mark.parametrize("model", MODELS)
+def test_opening_either_door_runs_the_door_macro(model):
+    cp = _parse(model)
+    for section, door, pin in (("gcode_button topDoor", "lid", "!eheaterboard:PC2"),
+                               ("gcode_button frontDoor", "door", "!PE0")):
+        assert cp.get(section, "release_gcode").strip() == "_FF_DOOR_OPENED DOOR=" + door
+        assert cp.get(section, "pin").strip() == pin
+
+
+@pytest.mark.parametrize("door,what", [("lid", "lid"), ("door", "front door")])
+def test_an_opened_door_pauses_a_heated_print_and_says_so(door, what):
+    lines, info = _door(door=door)
+    assert lines[0] == "PAUSE"
+    assert lines[1] == "M117 Paused: %s opened" % what
+    assert lines[2] == '_FF_DOOR_PROMPT WHAT="%s"' % what
+    assert any("Close it, then RESUME" in m for m in info)
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"chamber_target": 0.0},
+    {"state": "standby"},
+    {"paused": True},
+    {"door_pause": 0},
+    {"model": "Creator5"},
+], ids=["chamber-off", "no-print", "already-paused", "switched-off", "plain-creator5"])
+def test_an_opened_door_does_not_pause_otherwise(kwargs):
+    lines, info = _door(**kwargs)
+    assert "PAUSE" not in lines
+    assert len(info) == 1
+
+
+def test_the_door_prompt_is_a_dialog_whose_button_closes_it():
+    cp = _parse("Creator5Pro")
+    lines, info = _render(cp, "_FF_DOOR_PROMPT", {"WHAT": "lid"}, {})
+    assert lines == []
+    assert [m.split()[0] for m in info] == [
+        "action:prompt_begin", "action:prompt_text",
+        "action:prompt_footer_button", "action:prompt_show"]
+    assert "The lid was opened" in info[1]
+    label, gcode, style = info[2].split(" ", 1)[1].split("|")
+    assert (label, style) == ("Close", "primary")
+    _, closed = _render(cp, gcode, {}, {})
+    assert closed == ["action:prompt_end"]
